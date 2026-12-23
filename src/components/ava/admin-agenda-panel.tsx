@@ -93,6 +93,7 @@ export type AdminAgendaLessonRow = {
 };
 
 export type AdminAgendaStudentRow = {
+  previousYearActive?: boolean;
   defaultTime: string | null;
   id: string;
   isActive: boolean;
@@ -132,7 +133,7 @@ type AdminAgendaPanelProps = {
   students: AdminAgendaStudentRow[];
 };
 
-type AgendaSheetFilter = "ALL" | "TODAY" | "PENDING" | "MISSED" | "INACTIVE";
+type AgendaSheetFilter = "ALL" | "PREVIOUS" | "TODAY" | "PENDING" | "MISSED" | "INACTIVE";
 type AgendaViewMode = "DAY" | "MONTH";
 
 type AgendaStudentMonthRow = {
@@ -422,6 +423,10 @@ function matchesAgendaSheetFilter(
   row: AgendaStudentMonthRow,
   filter: AgendaSheetFilter,
 ) {
+  if (filter === "PREVIOUS") {
+    return Boolean(row.student.previousYearActive);
+  }
+
   if (filter === "TODAY") {
     return Boolean(row.todayLesson);
   }
@@ -616,10 +621,20 @@ export function AdminAgendaPanel({
     : getDayKey(year, todayMonth, 1);
   const [activeMonth, setActiveMonth] = useState(todayMonth);
   const [selectedDayKey, setSelectedDayKey] = useState(todayKey);
-  const [viewMode, setViewMode] = useState<AgendaViewMode>("DAY");
+  const hasPreviousStudents = students.some((student) => student.previousYearActive);
+  const showPreviousInitially = hasPreviousStudents &&
+    !lessons.some((lesson) => lesson.isActive && lesson.month === todayMonth);
+  const sheetFilters = hasPreviousStudents
+    ? [{ label: `Ativos de ${year - 1}`, value: "PREVIOUS" as const }, ...agendaSheetFilters]
+    : agendaSheetFilters;
+  const [viewMode, setViewMode] = useState<AgendaViewMode>(
+    showPreviousInitially ? "MONTH" : "DAY",
+  );
   const [hasInlineEdit, setHasInlineEdit] = useState(false);
   const [search, setSearch] = useState("");
-  const [sheetFilter, setSheetFilter] = useState<AgendaSheetFilter>("ALL");
+  const [sheetFilter, setSheetFilter] = useState<AgendaSheetFilter>(
+    showPreviousInitially ? "PREVIOUS" : "ALL",
+  );
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
     null,
   );
@@ -1384,9 +1399,9 @@ export function AdminAgendaPanel({
             {viewMode === "MONTH" ? (
               <div className="mt-3 flex min-w-0 items-center gap-2 overflow-x-auto border-t border-primary/10 pt-3">
                 <span className="mr-1 shrink-0 text-[0.68rem] font-bold uppercase tracking-[0.13em] text-primary/55">
-                  Situacao
+                  Situação
                 </span>
-                {agendaSheetFilters.map((filter) => (
+                {sheetFilters.map((filter) => (
                   <Button
                     key={filter.value}
                     type="button"
@@ -1452,10 +1467,12 @@ export function AdminAgendaPanel({
                   Planilha mensal
                 </span>
                 <h3 className="mt-0.5 text-base font-semibold">
-                  Controle por aluno - {activeMonthLabel}
+                  Controle por aluno · {activeMonthLabel} de {year}
                 </h3>
                 <p className="mt-1 text-xs text-white/75">
-                  Rotina, presencas, faltas e proximas aulas em uma unica visao.
+                  {monthLessons.length === 0
+                    ? "Sem aulas lançadas neste mês. Os horários abaixo são os do cadastro de cada aluno."
+                    : "Rotina, presenças, faltas e próximas aulas em uma única visão."}
                 </p>
               </div>
               <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold">

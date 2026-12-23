@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { MobileAuthUser } from "@/lib/mobile-auth/contracts";
 import { getPrisma } from "@/lib/prisma";
+import { previousAgendaRoster } from "@/lib/admin-year-roster";
 import { z } from "zod";
 
 const positiveInteger = z.preprocess(
@@ -45,6 +46,7 @@ export type MobileAdminAgendaStore = Pick<
   "agendaLesson"
 >;
 type Options = {
+  rosterStore?: Pick<ReturnType<typeof getPrisma>, "agendaStudent">;
   now?: () => Date;
   store?: MobileAdminAgendaStore;
 };
@@ -214,7 +216,12 @@ export async function getMobileAdminAgenda(
     )
     .map(serializeMobileAdminAgendaLesson);
 
+  const previousYearStudents = options.rosterStore
+    ? (await previousAgendaRoster(options.rosterStore, year, month, parsed.data.unit))
+        .filter(({ name }) => !query || normalizedSearch(name).includes(query))
+    : undefined;
   return {
+    ...(previousYearStudents && { previousYearStudents }),
     dailyLessons,
     days,
     generatedAt: now.toISOString(),

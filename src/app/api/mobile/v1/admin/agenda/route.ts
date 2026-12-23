@@ -1,4 +1,5 @@
 import { authorizeMobileAccess } from "@/lib/mobile-auth/access-session";
+import { getPrisma } from "@/lib/prisma";
 import {
   getMobileRequestId,
   mobileError,
@@ -43,6 +44,8 @@ export async function GET(request: Request) {
       query: url.searchParams.get("query") ?? undefined,
       unit: url.searchParams.get("unit") ?? undefined,
       year: url.searchParams.get("year") ?? undefined,
+    }, {
+      rosterStore: url.searchParams.get("includePreviousYearStudents") === "1" ? getPrisma() : undefined,
     });
     return mobileJson({ agenda, ok: true }, 200, requestId);
   } catch (error) {

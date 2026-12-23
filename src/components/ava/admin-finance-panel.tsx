@@ -144,6 +144,7 @@ export type AdminFinancePaymentRow = {
 };
 
 export type AdminFinanceStudentRow = {
+  previousYearMonths?: number[];
   address: string | null;
   amountCents: number;
   cpf: string | null;
@@ -1167,16 +1168,20 @@ function FinanceUnitSheet({
   activeMonth,
   activeMonthLabel,
   onSelectStudent,
+  previousStudents,
   rows,
   selectedStudentId,
   unit,
+  year,
 }: {
   activeMonth: number;
   activeMonthLabel: string;
   onSelectStudent: (studentId: string) => void;
+  previousStudents: Pick<AdminFinanceStudentRow, "id" | "name">[];
   rows: FinanceMonthRow[];
   selectedStudentId: string | null;
   unit: FinancialUnit;
+  year: number;
 }) {
   const tone = getFinancialUnitTone(unit);
   const totalAmount = rows.reduce((total, row) => total + row.amountCents, 0);
@@ -1205,7 +1210,7 @@ function FinanceUnitSheet({
               {formatFinancialUnitPolo(unit)} - {formatFinancialUnitShort(unit)}
             </strong>
             <span className="mt-0.5 block text-xs font-semibold text-white/78">
-              {rows.length} aluno(s) exibido(s) em {activeMonthLabel}
+              {rows.length} mensalidade(s) em {activeMonthLabel}
             </span>
           </span>
         </span>
@@ -1219,11 +1224,11 @@ function FinanceUnitSheet({
         </span>
       </header>
 
-      {rows.length === 0 ? (
+      {rows.length === 0 && previousStudents.length === 0 ? (
         <div className="flex min-h-24 items-center justify-center bg-white/80 px-4 py-6 text-center text-sm text-muted-foreground">
           Nenhum aluno deste polo corresponde aos filtros atuais.
         </div>
-      ) : (
+      ) : rows.length > 0 ? (
         <div className="bg-white/80">
           <div className="hidden grid-cols-[minmax(180px,1.45fr)_minmax(88px,0.58fr)_minmax(110px,0.72fr)_minmax(92px,0.55fr)_minmax(140px,0.9fr)_minmax(112px,0.7fr)] items-center gap-2 border-b border-primary/12 bg-white/75 px-3 py-2.5 text-[0.66rem] font-extrabold uppercase tracking-[0.1em] text-primary/58 lg:grid">
             <span>Aluno</span>
@@ -1244,6 +1249,26 @@ function FinanceUnitSheet({
             />
           ))}
         </div>
+      ) : null}
+      {previousStudents.length > 0 && (
+        <section className="border-t border-primary/10 bg-white/90 p-4">
+          <h4 className="flex flex-wrap items-center gap-2 text-sm font-bold text-primary">
+            Alunos de {year - 1} sem mensalidade em {activeMonthLabel}
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs tabular-nums">
+              {previousStudents.length}
+            </span>
+          </h4>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Cadastros de dezembro de {year - 1}. Não entram nos totais nem nos avisos de cobrança.
+          </p>
+          <ul className="mt-3 grid gap-x-5 sm:grid-cols-2 xl:grid-cols-3">
+            {previousStudents.map((student) => (
+              <li key={student.id} className="min-w-0 break-words border-t border-primary/10 py-2 text-sm font-medium">
+                {student.name}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </section>
   );
@@ -2098,10 +2123,22 @@ export function AdminFinancePanel({
       FINANCIAL_UNITS.filter(
         (unit) => unitFilter === "ALL" || unit === unitFilter,
       ).map((unit) => ({
+        previousStudents: statusFilter === "ALL"
+          ? students.filter((student) =>
+              student.unit === unit &&
+              student.previousYearMonths?.includes(activeMonth) &&
+              (student.name.toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
+                student.phone?.includes(searchTerm.trim())),
+            ).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+          : [],
         rows: filteredRows.filter((row) => row.unit === unit),
         unit,
       })),
-    [filteredRows, unitFilter],
+    [activeMonth, filteredRows, searchTerm, statusFilter, students, unitFilter],
+  );
+  const previousStudentCount = visibleUnitGroups.reduce(
+    (sum, group) => sum + group.previousStudents.length,
+    0,
   );
 
   const selectedRow = selectedStudentId
@@ -2332,6 +2369,21 @@ export function AdminFinancePanel({
           )}
         </div>
 
+        {financeView === "STUDENTS" && previousStudentCount > 0 && (
+          <a
+            href="#finance-student-list"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-primary/10 bg-violet-50 px-4 py-3 text-sm text-primary hover:bg-violet-100 sm:px-5"
+          >
+            <span>
+              <strong>{previousStudentCount} {previousStudentCount === 1 ? "cadastro ativo" : "cadastros ativos"} de {year - 1}</strong>
+              {" "}sem mensalidade em {activeMonthLabel}
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold">
+              Ver por polo <ChevronDown aria-hidden="true" className="size-4" />
+            </span>
+          </a>
+        )}
+
         <div className="grid gap-2 border-b border-primary/10 bg-[#fcfaff] p-3 sm:grid-cols-2 sm:px-5">
           {[
             {
@@ -2342,7 +2394,7 @@ export function AdminFinancePanel({
               inactiveClass:
                 "border-primary/15 bg-white text-primary hover:border-primary/40 hover:bg-primary/[0.05]",
               label: "Alunos e mensalidades",
-              metric: `${unitMonthRows.length} aluno(s)`,
+              metric: `${unitMonthRows.length} mensalidade(s)`,
               value: "STUDENTS" as const,
             },
             {
@@ -2476,7 +2528,7 @@ export function AdminFinancePanel({
                 detail={
                   monthSummary.incompleteCount > 0
                     ? `${unitMonthRows.length - monthSummary.incompleteCount} completo(s) / ${monthSummary.incompleteCount} a completar`
-                    : `${unitMonthRows.length} aluno(s) ativo(s)`
+                    : `${unitMonthRows.length} mensalidade(s) ativa(s)`
                 }
                 icon={ReceiptText}
                 label="Total previsto"
@@ -3150,7 +3202,7 @@ export function AdminFinancePanel({
             <div className="flex flex-col gap-3 rounded-lg border border-primary/12 bg-white/78 p-3 text-xs font-semibold text-muted-foreground shadow-sm lg:flex-row lg:items-center lg:justify-between">
               <span className="inline-flex items-center gap-1.5 text-primary">
                 <SlidersHorizontal aria-hidden="true" className="size-3.5" />
-                Mostrando {filteredRows.length} de {unitMonthRows.length}
+                Mostrando {filteredRows.length} de {unitMonthRows.length} mensalidades
               </span>
               <span className="hidden gap-2 overflow-x-auto sm:flex" aria-label="Filtrar por situacao">
                 {(
@@ -3189,16 +3241,18 @@ export function AdminFinancePanel({
               </span>
             </div>
 
-            <div className="grid gap-4">
+            <div id="finance-student-list" className="grid scroll-mt-24 gap-4">
               {visibleUnitGroups.map((group) => (
                 <FinanceUnitSheet
                   key={group.unit}
                   activeMonth={activeMonth}
                   activeMonthLabel={activeMonthLabel}
                   onSelectStudent={setSelectedStudentId}
+                  previousStudents={group.previousStudents}
                   rows={group.rows}
                   selectedStudentId={selectedRowId}
                   unit={group.unit}
+                  year={year}
                 />
               ))}
             </div>

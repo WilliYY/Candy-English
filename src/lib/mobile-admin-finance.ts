@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { MobileAuthUser } from "@/lib/mobile-auth/contracts";
 import { hasCompleteFinancialRegistration } from "@/lib/financial-completeness";
 import { getPrisma } from "@/lib/prisma";
+import { previousFinanceRoster } from "@/lib/admin-year-roster";
 import { z } from "zod";
 
 const MAX_PAGE_SIZE = 50;
@@ -59,6 +60,7 @@ export type MobileAdminFinanceStore = Pick<
 >;
 
 type Options = {
+  rosterStore?: Pick<ReturnType<typeof getPrisma>, "financialStudent">;
   now?: () => Date;
   store?: MobileAdminFinanceStore;
 };
@@ -244,7 +246,14 @@ export async function getMobileAdminFinance(
   const start = cursorIndex + 1;
   const visibleItems = filteredItems.slice(start, start + parsed.data.limit);
 
+  const previousYearStudents = options.rosterStore && !parsed.data.cursor && parsed.data.status === "ALL"
+    ? (await previousFinanceRoster(options.rosterStore, year, parsed.data.unit))
+        .filter(({ name, months }) => months.includes(month) &&
+          (!normalizedQuery || name.toLocaleLowerCase("pt-BR").includes(normalizedQuery)))
+        .map(({ id, name, unit }) => ({ id, name, unit }))
+    : undefined;
   return {
+    ...(previousYearStudents && { previousYearStudents }),
     generatedAt: now.toISOString(),
     items: visibleItems,
     nextCursor:

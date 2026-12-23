@@ -641,7 +641,9 @@ async function assertAdminAvaTaskRoutes(role: SmokeRole, cookie: string) {
     "/ava/admin?task=financeiro&unit=all",
     "/ava/admin?task=financeiro&unit=IVATE",
     "/ava/admin?task=financeiro&unit=DOURADINA",
+    "/ava/admin?task=financeiro&year=2027",
     "/ava/admin?task=agenda",
+    "/ava/admin?task=agenda&year=2027",
     "/ava/admin?task=agenda&unit=IVATE",
     "/ava/admin?task=agenda&unit=DOURADINA",
   ];
@@ -663,7 +665,7 @@ async function assertAdminAvaTaskRoutes(role: SmokeRole, cookie: string) {
       throw new Error("Rotina admin não mostrou o estado real dos agendamentos.");
     }
 
-    if (path === "/ava/admin?task=financeiro&unit=all") {
+    if (path === "/ava/admin?task=financeiro&unit=all" || path === "/ava/admin?task=financeiro&year=2027") {
       const normalizedText = normalizeHtmlText(text);
       const requiredFinanceText = [
         "Controle mensal por polo",
@@ -680,7 +682,7 @@ async function assertAdminAvaTaskRoutes(role: SmokeRole, cookie: string) {
       }
     }
 
-    if (path === "/ava/admin?task=agenda") {
+    if (path === "/ava/admin?task=agenda" || path === "/ava/admin?task=agenda&year=2027") {
       const normalizedText = normalizeHtmlText(text);
       const requiredAgendaText = [
         "Agenda interna",

@@ -213,3 +213,12 @@ A criação web bloqueia a aula de origem na transação, relê seu estado e pro
 O ano selecionado delimita a consulta e a criação administrativa da rotina; ocorrências de 2026 continuam preservadas. Selecionar janeiro de 2027 não converte nem duplica aulas históricas. A geração de nova rotina depende do envio administrativo explícito e usa o ano escolhido. A migration de defaults descrita em 02-banco-de-dados.md não cria ocorrências nem altera presenças.
 
 Na planilha, o administrador pode editar o horário de uma aula prevista para hoje ou para uma data futura, inclusive de outro ano. A alteração de rotina considera o ano escolhido e preserva presenças e reposições registradas.
+
+Quando há cadastros ativos com aulas regulares no ano anterior e o mês inicial
+ainda não tem aulas, a agenda abre na planilha mensal com o filtro **Ativos de
+2026** em 2027. O filtro considera o ano anterior ao selecionado, inclui
+cadastros manuais e exclui contas vinculadas inativas. Os demais cadastros
+continuam em Todos. Os horários do cadastro aparecem como referência por polo.
+Não há cópia de aulas, presenças, faltas ou reposições. O administrador pode
+voltar à visão diária ou programar a rotina na ficha do aluno. Com aulas já
+lançadas no mês inicial, a agenda continua abrindo na visão diária.

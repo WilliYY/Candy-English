@@ -214,3 +214,17 @@ GET /api/mobile/v1/admin/finance/periods recebe year, month, unit opcional (ALL,
 ### Preparar janeiro sem cobrança automática
 
 Selecione o ano de 2027 e o mês de janeiro, escolha o cadastro financeiro vigente em Abrir mensalidade ausente e confirme somente a competência selecionada. Dezembro permanece pago ou pendente como estava; nenhuma cobrança externa é enviada. Planos concluídos ou retirados exigem revisão administrativa antes de nova competência. As consultas e exportações respeitam o ano selecionado e mantêm o histórico de 2026. A migration de defaults documentada em 02-banco-de-dados.md não cria débitos.
+
+### Alunos do ano anterior
+
+A partir de 2027, a planilha administrativa mostra por polo os cadastros que
+tinham mensalidade ativa em dezembro do ano anterior e ainda não têm lançamento
+no mês consultado. Use o atalho **Ver por polo** no topo do financeiro.
+A lista aparece em Todos, respeita a busca e inclui cadastros
+antigos sem conta vinculada. Contas inativas e vínculos retirados ficam de fora.
+Havendo retirada no novo ano, o cadastro só volta a ser referência depois de
+uma competência ativa posterior.
+
+A lista serve para consulta. Não cria nem renova planos e não interfere em
+totais, exportações, pagamentos, atrasos ou avisos da Catty. A abertura continua
+individual e sujeita às validações da seção anterior.

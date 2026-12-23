@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { selectedSchoolYear } from "@/lib/school-year";
+import { previousAgendaRoster, previousFinanceRoster } from "@/lib/admin-year-roster";
 import { getTeacherFinanceDateParts } from "@/lib/teacher-finance";
 import {
   AdminUsersPanel,
@@ -129,10 +130,12 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     assignments,
     contracts,
     financeStudents,
+    previousFinanceStudents,
     financeLogs,
     financeExpenses,
     standaloneInvoiceSales,
     agendaStudents,
+    previousAgendaStudents,
     agendaLessons,
     agendaLogs,
     maintenanceMode,
@@ -407,6 +410,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         },
       },
     }),
+    activeTask === "financeiro"
+      ? previousFinanceRoster(prisma, selectedYear, selectedUnit ?? "ALL")
+      : [],
     prisma.financialLog.findMany({
       orderBy: {
         createdAt: "desc",
@@ -496,6 +502,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         weekdayMask: true,
       },
     }),
+    activeTask === "agenda"
+      ? previousAgendaRoster(prisma, selectedYear, null, selectedUnit ?? "ALL")
+      : [],
     prisma.agendaLesson.findMany({
       orderBy: [
         {
@@ -822,6 +831,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const initialFinanceMonth =
     today.year === selectedYear ? today.month : 1;
   const initialAgendaMonth = initialFinanceMonth;
+  const previousAgendaIds = new Set(previousAgendaStudents.map(({ id }) => id));
+  const monthsByStudent = new Map(previousFinanceStudents.map(({ id, months }) => [id, months]));
   const adminXpEvents: CandyXpEventInput[] = [];
 
   if (currentUser?.avatarPath) {
@@ -1072,6 +1083,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         studentName: log.student?.name ?? null,
       }))}
       agendaStudents={agendaStudents.map((student) => ({
+        previousYearActive: previousAgendaIds.has(student.id),
         defaultTime: student.defaultTime,
         updatedAt: student.updatedAt.toISOString(),
         id: student.id,
@@ -1130,6 +1142,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         year: expense.year,
       }))}
       financeStudents={financeStudents.map((student) => ({
+        previousYearMonths: monthsByStudent.get(student.id),
         address: student.address,
         amountCents: student.amountCents,
         cpf: student.cpf,

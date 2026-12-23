@@ -1,5 +1,20 @@
 # 18 - API móvel
 
+## Alunos do ano anterior
+
+Os GET administrativos de `/api/mobile/v1/admin/finance` e
+`/api/mobile/v1/admin/agenda` aceitam `includePreviousYearStudents=1`.
+Somente com essa opção, `finance` ou `agenda` pode trazer
+`previousYearStudents` com `id` do cadastro da área, `name` e `unit`.
+O formato original continua disponível para clientes instalados. A autorização
+continua exclusiva de ADMIN e as consultas respeitam polo e busca por nome.
+
+No financeiro, a primeira página de Todos mostra os cadastros de dezembro
+sem lançamento no mês, conforme o documento 13. Na agenda, aparecem os
+cadastros ativos com aula regular no ano anterior e sem aula ativa no mês.
+Rotinas distintas do mesmo aluno conservam seus próprios identificadores.
+Esses dados ficam separados das aulas, mensalidades e respectivos totais.
+
 ## Manutenção com access token anterior — 01/11/2026
 
 `authorizeMobileAccess` consulta o estado atual da manutenção antes de autorizar
