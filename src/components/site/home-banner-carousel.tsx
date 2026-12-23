@@ -411,7 +411,7 @@ export function HomeBannerCarousel({ className }: { className?: string }) {
         </button>
         <button
           type="button"
-          aria-label="Proximo banner"
+          aria-label="Próximo banner"
           data-carousel-control="true"
           className={cn(arrowButtonClass, "right-3 sm:right-4")}
           onClick={() => showSlide(activeIndex + 1)}

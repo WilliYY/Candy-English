@@ -50,7 +50,7 @@ export async function requestStudentPreRegistration(
     return {
       errors: fieldErrors<StudentPreRegistrationInput>(parsed.error.issues),
       ok: false,
-      message: "Revise os dados do pre-cadastro.",
+      message: "Revise os dados do pré-cadastro.",
     };
   }
 
@@ -106,7 +106,7 @@ export async function requestStudentPreRegistration(
 
     return {
       ok: false,
-      message: "Nao foi possivel enviar seu cadastro agora.",
+      message: "Não foi possível enviar seu cadastro agora.",
     };
   }
 

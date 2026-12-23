@@ -77,45 +77,45 @@ export const CATTY_TEACHER_LINES = [
 ] as const;
 
 export const CATTY_PUBLIC_LOCKED_REPLY =
-  "Awnn, meu chat e so para alunos Candy. Entra no AVA ou vem virar aluno para conversar comigo. 🐱";
+  "Awnn, meu chat é só para alunos Candy. Entra no AVA ou vem virar aluno para conversar comigo. 🐱";
 
 export const CATTY_AUTH_REQUIRED_REPLY =
-  "Awnn, meu chat e so para alunos Candy. Entra na sua conta do AVA para conversar comigo.";
+  "Awnn, meu chat é só para alunos Candy. Entra na sua conta do AVA para conversar comigo.";
 
 export const CATTY_INITIAL_MESSAGE =
   "Miauw, eu sou a Catty, sua gatinha de estudos da Candy. Bora praticar English sem medo? 😺";
 
 export const CATTY_PUBLIC_BALLOON_TEMPLATES = [
-  "Miauw, a Catty ta aqui e a profa tambem. Vem ser aluno Candy!",
-  "Pss pss, quer aprender ingles de um jeito mais docinho?",
+  "Miauw, a Catty tá aqui e a profa também. Vem ser aluno Candy!",
+  "Pss pss, quer aprender inglês de um jeito mais docinho?",
   "Nya, eu guardo as melhores dicas para alunos Candy.",
-  "A Catty ta feliz porque hoje tem English!",
-  "Vem estudar com a gente. Eu prometo miar motivacao.",
-  "Ingles pode ser leve, fofo e poderoso. Vem pra Candy!",
-  "Miauw, voce ainda nao e aluno Candy? Ta esperando o que?",
-  "A profa ensina, eu acompanho e voce evolui.",
+  "A Catty tá feliz porque hoje tem English!",
+  "Vem estudar com a gente. Eu prometo miar motivação.",
+  "Inglês pode ser leve, fofo e poderoso. Vem pra Candy!",
+  "Miauw, você ainda não é aluno Candy? Tá esperando o quê?",
+  "A profa ensina, eu acompanho e você evolui.",
   "Aqui tem aula, carinho e um pouquinho de magia Candy.",
-  "Quer destravar o ingles? A Catty te chama!",
+  "Quer destravar o inglês? A Catty te chama!",
   "Vem ser aluno Candy e ganhar sua parceira de estudos.",
-  "Uwau, seu futuro bilingue ta piscando pra voce.",
-  "Eu sou pequena, mas minha vontade de te ver falando ingles e gigante.",
-  "English fica mais facil quando tem Candy no caminho.",
-  "A Catty ta te esperando do lado de dentro do AVA.",
+  "Uwau, seu futuro bilíngue tá piscando pra você.",
+  "Eu sou pequena, mas minha vontade de te ver falando inglês é gigante.",
+  "English fica mais fácil quando tem Candy no caminho.",
+  "A Catty tá te esperando do lado de dentro do AVA.",
   "Entre para a Candy e venha estudar comigo.",
-  "Miau miau, aula boa e aula com Candy.",
-  "Voce traz a vontade, a Candy traz o metodo.",
-  "Quer aprender sem aquele ingles travado? Vem!",
+  "Miau miau, aula boa é aula com Candy.",
+  "Você traz a vontade, a Candy traz o método.",
+  "Quer aprender sem aquele inglês travado? Vem!",
   "A profa prepara a aula e eu preparo o incentivo.",
-  "Hoje e um otimo dia para comecar ingles.",
-  "Pss pss, eu tenho dicas, mas so libero para alunos Candy.",
-  "Candy English: porque estudar tambem pode ser gostoso.",
+  "Hoje é um ótimo dia para começar inglês.",
+  "Pss pss, eu tenho dicas, mas só libero para alunos Candy.",
+  "Candy English: porque estudar também pode ser gostoso.",
   "Vem virar aluno Candy e desbloquear a Catty.",
-  "Aqui a gente aprende ingles sem cara de escola chata.",
-  "Eu vi um aluno evoluindo hoje. O proximo pode ser voce.",
-  "Miauw, seu ingles merece um upgrade fofo.",
-  "A Catty ta online, mas so alunos Candy conversam comigo.",
-  "Quer praticar ingles com uma gatinha estudiosa?",
-  "Vem para a Candy. Eu ja deixei seu cantinho preparado.",
+  "Aqui a gente aprende inglês sem cara de escola chata.",
+  "Eu vi um aluno evoluindo hoje. O próximo pode ser você.",
+  "Miauw, seu inglês merece um upgrade fofo.",
+  "A Catty tá online, mas só alunos Candy conversam comigo.",
+  "Quer praticar inglês com uma gatinha estudiosa?",
+  "Vem para a Candy. Eu já deixei seu cantinho preparado.",
 ] as const;
 
 export const CATTY_LOGGED_IN_BALLOON_TEMPLATES = [
