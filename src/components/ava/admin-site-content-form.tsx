@@ -11,6 +11,7 @@ import {
   type AdminSiteContentInput,
 } from "@/lib/validations/admin-users";
 import { Button } from "@/components/ui/button";
+import { normalizeSitePageText } from "@/lib/site-content-text";
 import {
   Field,
   FieldError,
@@ -34,44 +35,44 @@ const defaults: Record<AdminSiteContentInput["slug"], SiteContentRow> = {
     description:
       "Fale com a Candy English para alinhar objetivos, rotina e melhor formato de aula.",
     slug: "contato",
-    title: "Vamos montar seu plano de ingles.",
+    title: "Vamos montar seu plano de inglês.",
   },
   home: {
-    ctaLabel: "Comecar conversa",
+    ctaLabel: "Começar conversa",
     description:
-      "Aulas personalizadas com materiais, vocabulario, homework online e feedback em um AVA proprio.",
+      "Aulas personalizadas com materiais, vocabulário, homework online e feedback em um AVA próprio.",
     slug: "home",
-    title: "Fale ingles com aulas personalizadas e no seu estilo!",
+    title: "Fale inglês com aulas personalizadas e no seu estilo!",
   },
   metodologia: {
     ctaLabel: "Conhecer planos",
     description:
-      "A metodologia combina aula personalizada, pratica entre encontros e feedback registrado.",
+      "A metodologia combina aula personalizada, prática entre encontros e feedback registrado.",
     slug: "metodologia",
-    title: "Um metodo feito para transformar aula em continuidade.",
+    title: "Um método feito para transformar aula em continuidade.",
   },
   planos: {
     ctaLabel: "Solicitar plano",
     description:
-      "Planos para rotina individual, reforco e acompanhamento com feedback.",
+      "Planos para rotina individual, reforço e acompanhamento com feedback.",
     slug: "planos",
     title: "Planos simples para uma rotina consistente.",
   },
   sobre: {
     ctaLabel: "Falar com a Candy",
     description:
-      "A Candy English combina aulas personalizadas para o objetivo, ritmo e rotina de cada aluno com um AVA proprio que organiza materiais, vocabulario, homework e feedback.",
+      "A Candy English combina aulas personalizadas para o objetivo, ritmo e rotina de cada aluno com um AVA próprio que organiza materiais, vocabulário, homework e feedback.",
     slug: "sobre",
-    title: "Ingles personalizado, com foco no aluno e apoio entre aulas.",
+    title: "Inglês personalizado, com foco no aluno e apoio entre aulas.",
   },
 };
 
 function toFormValues(content: SiteContentRow): AdminSiteContentInput {
   return {
-    ctaLabel: content.ctaLabel ?? "",
-    description: content.description,
+    ctaLabel: normalizeSitePageText(content.ctaLabel ?? ""),
+    description: normalizeSitePageText(content.description),
     slug: content.slug,
-    title: content.title,
+    title: normalizeSitePageText(content.title),
   };
 }
 
@@ -128,7 +129,7 @@ export function AdminSiteContentForm({
     <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
       <FieldGroup>
         <Field data-invalid={Boolean(form.formState.errors.slug)}>
-          <FieldLabel htmlFor="site-slug">Pagina</FieldLabel>
+          <FieldLabel htmlFor="site-slug">Página</FieldLabel>
           <NativeSelect
             id="site-slug"
             aria-invalid={Boolean(form.formState.errors.slug)}
@@ -145,7 +146,7 @@ export function AdminSiteContentForm({
         </Field>
 
         <Field data-invalid={Boolean(form.formState.errors.title)}>
-          <FieldLabel htmlFor="site-title">Titulo principal</FieldLabel>
+          <FieldLabel htmlFor="site-title">Título principal</FieldLabel>
           <Input
             id="site-title"
             aria-invalid={Boolean(form.formState.errors.title)}
@@ -156,7 +157,7 @@ export function AdminSiteContentForm({
         </Field>
 
         <Field data-invalid={Boolean(form.formState.errors.description)}>
-          <FieldLabel htmlFor="site-description">Descricao</FieldLabel>
+          <FieldLabel htmlFor="site-description">Descrição</FieldLabel>
           <Textarea
             id="site-description"
             aria-invalid={Boolean(form.formState.errors.description)}
@@ -167,7 +168,7 @@ export function AdminSiteContentForm({
         </Field>
 
         <Field data-invalid={Boolean(form.formState.errors.ctaLabel)}>
-          <FieldLabel htmlFor="site-cta">Texto do botao</FieldLabel>
+          <FieldLabel htmlFor="site-cta">Texto do botão</FieldLabel>
           <Input
             id="site-cta"
             aria-invalid={Boolean(form.formState.errors.ctaLabel)}
@@ -190,7 +191,7 @@ export function AdminSiteContentForm({
         ) : (
           <Save data-icon="inline-start" />
         )}
-        Salvar conteudo
+        Salvar conteúdo
       </Button>
     </form>
   );

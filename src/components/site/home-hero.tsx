@@ -19,10 +19,10 @@ type HomeHeroProps = {
 
 export function HomeHero({ content }: HomeHeroProps) {
   const title =
-    content?.title ?? "Fale ingles com aulas personalizadas e no seu estilo!";
+    content?.title ?? "Fale inglês com aulas personalizadas e no seu estilo!";
   const description =
     content?.description ??
-    "Aulas personalizadas com materiais, vocabulario, homework online e devolutivas em um AVA proprio para acompanhar cada passo.";
+    "Aulas personalizadas com materiais, vocabulário, homework online e devolutivas em um AVA próprio para acompanhar cada passo.";
 
   return (
     <section className={styles.hero} aria-labelledby="home-title">

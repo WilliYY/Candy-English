@@ -21,22 +21,22 @@ export default async function SobrePage() {
       sections={[
         {
           title: "Foco no aluno",
-          text: "Cada aula parte do nivel, objetivo, rotina e dificuldade real do aluno. O caminho de estudo se adapta a pessoa, nao o contrario.",
+          text: "Cada aula parte do nível, objetivo, rotina e dificuldade real do aluno. O caminho de estudo se adapta à pessoa, não o contrário.",
           icon: HeartHandshake,
         },
         {
           title: "Aula personalizada",
-          text: "Conversacao, vocabulario, gramatica e pratica entram na medida certa para o que o aluno precisa agora, com ritmo humano e metas possiveis.",
+          text: "Conversação, vocabulário, gramática e prática entram na medida certa para o que o aluno precisa agora, com ritmo humano e metas possíveis.",
           icon: BookOpen,
         },
         {
           title: "AVA para estudar melhor",
-          text: "Aulas, materiais, vocabulario, homework e feedback ficam organizados no AVA, para revisar com clareza sem perder conteudo em mensagens soltas.",
+          text: "Aulas, materiais, vocabulário, homework e feedback ficam organizados no AVA, para revisar com clareza sem perder conteúdo em mensagens soltas.",
           icon: ShieldCheck,
         },
         {
           title: "Continuidade entre aulas",
-          text: "Depois de cada encontro, o aluno sabe o que revisar, o que praticar e qual e o proximo passo para evoluir com mais seguranca.",
+          text: "Depois de cada encontro, o aluno sabe o que revisar, o que praticar e qual é o próximo passo para evoluir com mais segurança.",
           icon: Sparkles,
         },
       ]}

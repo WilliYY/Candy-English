@@ -26,23 +26,23 @@ export default async function MetodologiaPage() {
       ctaHref="/contato"
       sections={[
         {
-          title: "Diagnostico e objetivo",
-          text: "A teacher entende nivel, rotina, dificuldades e meta do aluno antes de organizar a jornada.",
+          title: "Diagnóstico e objetivo",
+          text: "A teacher entende nível, rotina, dificuldades e meta do aluno antes de organizar a jornada.",
           icon: ClipboardCheck,
         },
         {
-          title: "Aula com repertorio util",
-          text: "Cada encontro trabalha comunicacao, vocabulario e estrutura de forma conectada com situacoes reais.",
+          title: "Aula com repertório útil",
+          text: "Cada encontro trabalha comunicação, vocabulário e estrutura de forma conectada com situações reais.",
           icon: BookMarked,
         },
         {
           title: "Homework online",
-          text: "A pratica entra no AVA para manter constancia e registrar respostas sem depender de arquivos espalhados.",
+          text: "A prática entra no AVA para manter constância e registrar respostas sem depender de arquivos espalhados.",
           icon: CheckCircle2,
         },
         {
           title: "Feedback claro",
-          text: "A correcao mostra o que melhorou, o que precisa repetir e o que vem em seguida.",
+          text: "A correção mostra o que melhorou, o que precisa repetir e o que vem em seguida.",
           icon: MessageSquareText,
         },
       ]}

@@ -28,17 +28,17 @@ export default async function ContatoPage() {
         },
         {
           title: "WhatsApp",
-          text: "+55 44 99738-2355 para conversa rapida com a Candy English.",
+          text: "+55 44 99738-2355 para conversa rápida com a Candy English.",
           icon: WhatsAppIcon,
         },
         {
           title: "Mensagem guiada",
-          text: "A proxima fase pode incluir formulario com nome, objetivo, nivel e melhor horario.",
+          text: "A próxima fase pode incluir formulário com nome, objetivo, nível e melhor horário.",
           icon: Send,
         },
         {
           title: "Dados protegidos",
-          text: "Credenciais e informacoes internas continuam fora do GitHub e ficam somente no ambiente do servidor.",
+          text: "Credenciais e informações internas continuam fora do GitHub e ficam somente no ambiente do servidor.",
           icon: ShieldCheck,
         },
       ]}

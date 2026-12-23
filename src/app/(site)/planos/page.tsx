@@ -27,22 +27,22 @@ export default async function PlanosPage() {
       sections={[
         {
           title: "Aulas recorrentes",
-          text: "Para alunos que precisam de consistencia semanal, revisao e acompanhamento progressivo.",
+          text: "Para alunos que precisam de consistência semanal, revisão e acompanhamento progressivo.",
           icon: Repeat2,
         },
         {
-          title: "Reforco pontual",
-          text: "Para objetivos especificos como prova, entrevista, viagem ou retomada de ingles.",
+          title: "Reforço pontual",
+          text: "Para objetivos específicos como prova, entrevista, viagem ou retomada de inglês.",
           icon: CalendarDays,
         },
         {
           title: "Acompanhamento no AVA",
-          text: "Materiais, homeworks e feedbacks ficam organizados na area do aluno.",
+          text: "Materiais, homeworks e feedbacks ficam organizados na área do aluno.",
           icon: GraduationCap,
         },
         {
-          title: "Matricula por conversa",
-          text: "O contato inicial define melhor formato, frequencia e disponibilidade antes de qualquer pagamento futuro.",
+          title: "Matrícula por conversa",
+          text: "O contato inicial define melhor formato, frequência e disponibilidade antes de qualquer pagamento futuro.",
           icon: MessageCircle,
         },
       ]}

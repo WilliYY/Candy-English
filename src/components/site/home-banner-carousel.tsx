@@ -38,7 +38,7 @@ const DRAG_THRESHOLD_PX = 48;
 
 const slides: HomeBannerSlide[] = [
   {
-    description: "Conheca o jeito Candy de aprender ingles.",
+    description: "Conheça o jeito Candy de aprender inglês.",
     id: "intro-1",
     label: "Intro Candy English 1",
     src: "/brand/intro-1.mp4",
@@ -46,7 +46,7 @@ const slides: HomeBannerSlide[] = [
     type: "video",
   },
   {
-    description: "Aula em grupo, material pratico e rotina leve.",
+    description: "Aula em grupo, material prático e rotina leve.",
     id: "aula-julho-2026",
     label: "Alunos Candy English em aula",
     src: "/brand/home-banner-aula-julho-2026.jpeg",
@@ -54,7 +54,7 @@ const slides: HomeBannerSlide[] = [
     type: "image",
   },
   {
-    description: "Turma Candy praticando ingles com jogo, conversa e leveza.",
+    description: "Turma Candy praticando inglês com jogo, conversa e leveza.",
     id: "aula-candy-2026-07-15",
     label: "Turma Candy English em atividade",
     src: "/brand/home-banner-aula-2026-07-15.jpeg",

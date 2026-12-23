@@ -153,7 +153,7 @@ export function SiteHeader({ sessionUser }: SiteHeaderProps) {
         />
         <nav
           className="hidden items-center gap-3 md:flex"
-          aria-label="Navegacao principal"
+          aria-label="Navegação principal"
         >
           {navItems.map((item) => {
             const isActive = isItemActive(item.href);
@@ -262,7 +262,7 @@ export function SiteHeader({ sessionUser }: SiteHeaderProps) {
                 id="site-mobile-menu-title"
                 className="text-base font-black text-primary"
               >
-                Navegacao
+                Navegação
               </strong>
               <Button
                 type="button"
@@ -278,7 +278,7 @@ export function SiteHeader({ sessionUser }: SiteHeaderProps) {
 
             <nav
               className="flex flex-col gap-1 py-4"
-              aria-label="Navegacao principal mobile"
+              aria-label="Navegação principal mobile"
             >
               {navItems.map((item) => {
                 const Icon = item.icon;

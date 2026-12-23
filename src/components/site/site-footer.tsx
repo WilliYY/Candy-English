@@ -56,7 +56,7 @@ export function SiteFooter() {
             <SiteVisitCounter />
           </div>
           <nav
-            aria-label="Rodape"
+            aria-label="Rodapé"
             className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 text-sm text-white/85 md:col-span-2 lg:col-span-1 lg:justify-end [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center"
           >
             <Link className="hover:text-white" href="/sobre">

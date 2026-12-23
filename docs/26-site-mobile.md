@@ -1,5 +1,13 @@
 # Site público — mobile e abertura Candy
 
+## Acentuação das páginas públicas
+
+A página inicial, Sobre, Metodologia, Planos e Contato usam textos acentuados.
+O editor e a leitura pública reconhecem os textos padrão antigos sem acentos
+por correspondência exata. Textos personalizados permanecem como foram escritos.
+Essa compatibilidade não executa migração nem grava dados durante a leitura.
+O teste `src/lib/__tests__/site-content.test.ts` cobre os dois casos.
+
 ## Direção aprovada pelo pedido (13/09/2026)
 
 Candy em movimento: título legível, bastante espaço livre e vídeos preservados em

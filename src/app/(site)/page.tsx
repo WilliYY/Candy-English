@@ -28,17 +28,17 @@ export const dynamic = "force-dynamic";
 const workflow = [
   {
     title: "A aula nasce com objetivo",
-    description: "Teacher registra tema, resumo, data, material e vocabulario.",
+    description: "Teacher registra tema, resumo, data, material e vocabulário.",
     icon: ClipboardCheck,
   },
   {
     title: "O aluno pratica no AVA",
-    description: "Cada homework aparece na area student, pronta para resposta.",
+    description: "Cada homework aparece na área student, pronta para resposta.",
     icon: BookOpen,
   },
   {
     title: "Feedback fecha o ciclo",
-    description: "A correcao fica salva para orientar a proxima etapa.",
+    description: "A correção fica salva para orientar a próxima etapa.",
     icon: MessageSquareText,
   },
 ];
@@ -46,7 +46,7 @@ const workflow = [
 const contactLinks = [
   {
     description:
-      "Canal principal para tirar duvidas e combinar proximos passos.",
+      "Canal principal para tirar dúvidas e combinar próximos passos.",
     detail: CANDY_WHATSAPP_DISPLAY_PHONE,
     href: CANDY_SITE_WHATSAPP_URL,
     icon: WhatsAppIcon,
@@ -117,10 +117,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               Metodologia
             </span>
             <h2 className="max-w-xl text-3xl font-semibold leading-tight tracking-normal md:text-5xl">
-              Uma rotina de ingles que nao se perde depois da aula.
+              Uma rotina de inglês que não se perde depois da aula.
             </h2>
             <p className="max-w-xl text-base leading-8 text-white/78">
-              A Candy English combina aula personalizada, pratica guiada e
+              A Candy English combina aula personalizada, prática guiada e
               feedback registrado para o aluno saber exatamente o que fazer em
               seguida.
             </p>
@@ -157,10 +157,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               Contatos Candy English
             </span>
             <h2 className="max-w-xl text-4xl font-semibold leading-tight tracking-normal md:text-6xl">
-              Fale com a Candy por onde for mais facil.
+              Fale com a Candy por onde for mais fácil.
             </h2>
             <p className="max-w-lg text-base leading-8 text-muted-foreground md:text-lg">
-              WhatsApp para conversa rapida e canais sociais para acompanhar
+              WhatsApp para conversa rápida e canais sociais para acompanhar
               avisos, rotina de aulas e novidades da escola.
             </p>
             <div className="flex flex-col gap-3 pt-1 sm:flex-row">
@@ -213,7 +213,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
                 <span>
                   <span className="text-sm font-semibold uppercase tracking-[0.22em] text-white/60">
-                    resposta rapida
+                    resposta rápida
                   </span>
                   <span className="mt-3 block text-3xl font-semibold">
                     WhatsApp

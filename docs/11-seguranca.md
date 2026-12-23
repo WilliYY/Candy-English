@@ -1,5 +1,18 @@
 # Seguranca e defesa em camadas
 
+## Dependências transitivas do site — 23/12/2026
+
+O lockfile atualiza `cross-spawn` para 7.1.2, `minimatch` para 11.0.22 e as
+duas linhas de `semver` para 6.3.2 e 7.8.6. O Prisma CLI 7.10.1 fixa
+`mysql2` em 3.24.4. O override restrito a essa versão do Prisma usa 3.25.0,
+que contém a [correção do mysql2](https://github.com/advisories/GHSA-f763-mv98-7rv9).
+O sistema continua usando PostgreSQL com o adaptador `@prisma/adapter-pg`.
+
+Na próxima atualização do Prisma, conferir a versão resolvida de `mysql2` e
+remover o override se a dependência já estiver corrigida. Validar com
+`npm ci`, `npm audit`, `npm audit --omit=dev` e o fluxo de qualidade do GitHub.
+Manter o bloqueio da compilação em caso de aviso crítico.
+
 ## Último administrador ativo — 22/11/2026
 
 Ativação/desativação web, exclusão web e alteração de status mobile compartilham
