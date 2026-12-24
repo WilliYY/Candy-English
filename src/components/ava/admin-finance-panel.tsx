@@ -70,6 +70,7 @@ import {
   type AdminFinanceStudentUpdateInput,
 } from "@/lib/validations/admin-users";
 import { suggestStudentAccess } from "@/lib/finance-student-access";
+import { getTuitionForecast } from "@/lib/financial-forecast";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { AdminProductInvoicesSection } from "@/components/ava/admin-staff-invoices-section";
@@ -1172,7 +1173,9 @@ function FinanceStudentSheetRow({
           )}
         </span>
         <span className="mt-1 block text-[0.7rem] font-semibold text-muted-foreground">
-          {isReference ? "Fora dos totais" : getPaymentTimelineLabel(row)}
+          {isReference
+            ? details ? "Só na previsão" : "Sem valor previsto"
+            : getPaymentTimelineLabel(row)}
         </span>
       </span>
 
@@ -1222,7 +1225,11 @@ function FinanceUnitSheet({
   year: number;
 }) {
   const tone = getFinancialUnitTone(unit);
-  const totalAmount = rows.reduce((total, row) => total + row.amountCents, 0);
+  const postedCents = rows.reduce(
+    (sum, row) => row.status === "incomplete" ? sum : sum + row.amountCents,
+    0,
+  );
+  const forecast = getTuitionForecast(postedCents, previousStudents);
   const paidCount = rows.filter((row) => row.isPaid).length;
   const sheetRows = previousStudents.length
     ? [...rows, ...previousStudents].sort((a, b) => {
@@ -1266,7 +1273,8 @@ function FinanceUnitSheet({
             {paidCount} pago(s)
           </span>
           <span className="rounded-full bg-white px-2.5 py-1 text-primary shadow-sm">
-            {formatCurrency(totalAmount)}
+            {previousStudents.length > 0 && "Previsão · "}
+            {forecast.totalCents === null ? "A definir" : formatCurrency(forecast.totalCents)}
           </span>
         </span>
       </header>
@@ -2133,6 +2141,17 @@ export function AdminFinancePanel({
     }),
     [activeMonth, students, unitFilter],
   );
+  const forecast = getTuitionForecast(monthSummary.total, referenceRows);
+  const forecastAmount = forecast.totalCents === null ? "A definir" : formatCurrency(forecast.totalCents);
+  const estimatedCount = referenceRows.length - forecast.unpricedCount;
+  const forecastDetail = [
+    monthSummary.total > 0 && `${formatCurrency(monthSummary.total)} lançados`,
+    estimatedCount > 0 && (monthSummary.total > 0
+      ? `${formatCurrency(forecast.estimatedCents)} estimados com base em dez/${year - 1}`
+      : `Estimativa de ${estimatedCount} ${estimatedCount === 1 ? "aluno" : "alunos"} com base em dez/${year - 1}`),
+    forecast.unpricedCount > 0 && `${forecast.unpricedCount} sem valor definido`,
+    monthSummary.incompleteCount > 0 && `${monthSummary.incompleteCount} a completar`,
+  ].filter(Boolean).join(" · ");
   const financeStatusCounts = useMemo(
     () =>
       unitMonthRows.reduce(
@@ -2430,7 +2449,9 @@ export function AdminFinancePanel({
               inactiveClass:
                 "border-primary/15 bg-white text-primary hover:border-primary/40 hover:bg-primary/[0.05]",
               label: "Alunos e mensalidades",
-              metric: `${unitMonthRows.length} mensalidade(s)`,
+              metric: referenceRows.length
+                ? `${financeStatusCounts.ALL} ${financeStatusCounts.ALL === 1 ? "aluno" : "alunos"}`
+                : `${unitMonthRows.length} mensalidade(s)`,
               value: "STUDENTS" as const,
             },
             {
@@ -2562,14 +2583,16 @@ export function AdminFinancePanel({
             <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-4">
               <FinanceSummaryCard
                 detail={
-                  monthSummary.incompleteCount > 0
+                  referenceRows.length > 0
+                    ? forecastDetail
+                    : monthSummary.incompleteCount > 0
                     ? `${unitMonthRows.length - monthSummary.incompleteCount} completo(s) / ${monthSummary.incompleteCount} a completar`
                     : `${unitMonthRows.length} mensalidade(s) ativa(s)`
                 }
                 icon={ReceiptText}
                 label="Total previsto"
                 tone="sky"
-                value={formatCurrency(monthSummary.total)}
+                value={forecastAmount}
               />
               <FinanceSummaryCard
                 detail={`${monthSummary.paidCount} pagamento(s) confirmado(s)`}
@@ -2579,7 +2602,9 @@ export function AdminFinancePanel({
                 value={formatCurrency(monthSummary.paid)}
               />
               <FinanceSummaryCard
-                detail={`${monthSummary.pendingCount} aluno(s) ainda em aberto`}
+                detail={referenceRows.length && !monthSummary.pendingCount
+                  ? "Nenhuma cobrança em aberto"
+                  : `${monthSummary.pendingCount} aluno(s) ainda em aberto`}
                 icon={Clock3}
                 label="A receber"
                 tone="amber"
@@ -2610,7 +2635,9 @@ export function AdminFinancePanel({
                       Recebimento de {activeMonthLabel}
                     </span>
                     <span className="rounded-full bg-white/14 px-2.5 py-1 tabular-nums ring-1 ring-white/20">
-                      {formatPercent(collectionRate)}
+                      {referenceRows.length && !unitMonthRows.length
+                        ? "Sem lançamentos"
+                        : formatPercent(collectionRate)}
                     </span>
                   </div>
                   <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/15 ring-1 ring-white/10">
@@ -3547,7 +3574,7 @@ export function AdminFinancePanel({
         </div>
 
         <div className="grid gap-2 border-t border-primary/15 bg-gradient-to-r from-[#f6e6ff] via-white to-[#fce5d8]/70 px-4 py-3 text-sm font-bold text-primary sm:grid-cols-3">
-          <span>Total mensal: {formatCurrency(monthSummary.total)}</span>
+          <span>{referenceRows.length ? "Total previsto" : "Total mensal"}: {forecastAmount}</span>
           <span>Recebido: {formatCurrency(monthSummary.paid)}</span>
           <span>Em aberto: {formatCurrency(monthSummary.pending)}</span>
         </div>

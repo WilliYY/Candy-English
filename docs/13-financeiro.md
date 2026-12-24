@@ -233,6 +233,14 @@ sem compras adicionais. Se os dados estiverem incompletos, aparecem como
 **A definir**. O contador **Todos** inclui essas fichas. Não há botões de
 pagamento ou edição para elas.
 
-A visualização não cria nem renova planos e não interfere em
-totais, exportações, pagamentos, atrasos ou avisos da Catty. A abertura continua
-individual e sujeita às validações da seção anterior.
+O **Total previsto** do mês soma os lançamentos completos e as mensalidades
+estimadas com base em dezembro. A ficha **Sem lançamento** entra somente na
+previsão. O cabeçalho de cada polo calcula a previsão das linhas visíveis após
+busca e filtros. Uma ficha sem valor definido fica fora da soma. Quando só há
+referências incompletas, a previsão mostra **A definir**. Ao lançar a mensalidade,
+o valor real substitui a estimativa daquela competência.
+
+Recebimentos, valores em aberto, atrasos, percentual recebido, exportações e
+avisos da Catty continuam restritos aos lançamentos reais. A visualização não
+cria mensalidades nem renova planos. A abertura continua individual e sujeita
+às validações da seção anterior.
