@@ -1,3 +1,4 @@
+import { hasCompleteFinancialRegistration } from "@/lib/financial-completeness";
 import type { getPrisma } from "@/lib/prisma";
 import { FIRST_SCHOOL_YEAR } from "@/lib/school-year";
 import type { SecretariaSpecificUnit } from "@/lib/secretaria-unit-filter";
@@ -40,12 +41,28 @@ export async function previousFinanceRoster(
     orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       id: true, name: true, unit: true,
-      payments: { where: { year }, select: { month: true, isActive: true } },
+      payments: {
+        where: { OR: [{ year }, { year: year - 1, month: 12, isActive: true }] },
+        select: {
+          year: true, month: true, isActive: true,
+          snapshotAmountCents: true, snapshotPaymentDay: true, snapshotPaymentMethod: true,
+        },
+      },
     },
   });
-  return students.map(({ id, name, unit, payments }) => ({
-    id, name, unit, months: monthsWithoutPayment(payments),
-  }));
+  return students.map(({ id, name, unit, payments }) => {
+    const december = payments.find((p) => p.year === year - 1 && p.month === 12 && p.isActive);
+    const reference = december && {
+      amountCents: december.snapshotAmountCents,
+      paymentDay: december.snapshotPaymentDay,
+      paymentMethod: december.snapshotPaymentMethod,
+    };
+    return {
+      id, name, unit,
+      months: monthsWithoutPayment(payments.filter((p) => p.year === year)),
+      reference: reference && hasCompleteFinancialRegistration(reference) ? reference : null,
+    };
+  });
 }
 
 export async function previousAgendaRoster(

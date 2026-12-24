@@ -31,12 +31,19 @@ test("January shows December registrations separately, never as invoices or reve
           { studentProfileId: null },
           { studentProfile: { user: { isActive: true, role: "STUDENT" } } },
         ]);
-        assert.deepEqual(select.payments, { where: { year: 2027 }, select: { month: true, isActive: true } });
+        const december = {
+          year: 2026, month: 12, isActive: true,
+          snapshotAmountCents: 28500, snapshotPaymentDay: 5, snapshotPaymentMethod: "PIX",
+          isPaid: true, sales: [{ totalCents: 3200 }], snapshotCpf: "private",
+        };
+        assert.deepEqual((select.payments as { where: unknown }).where, {
+          OR: [{ year: 2027 }, { year: 2026, month: 12, isActive: true }],
+        });
         return [
-          { ...student, payments: [] },
-          { ...student, id: "already-open", payments: [{ month: 1, isActive: true }] },
-          { ...student, id: "retired", payments: [{ month: 1, isActive: false }] },
-          { ...student, name: "Bruno", id: "other", payments: [] },
+          { ...student, payments: [december] },
+          { ...student, id: "already-open", payments: [december, { year: 2027, month: 1, isActive: true }] },
+          { ...student, id: "retired", payments: [december, { year: 2027, month: 1, isActive: false }] },
+          { ...student, name: "Bruno", id: "other", payments: [{ ...december, snapshotPaymentMethod: "A_DEFINIR" }] },
         ];
       },
     },
@@ -45,6 +52,20 @@ test("January shows December registrations separately, never as invoices or reve
   const options = { store: financeStore, rosterStore, now: () => new Date("2027-01-01T12:00:00Z") };
   const { previousYearStudents, ...finance } = await getMobileAdminFinance(admin, input, options);
   assert.deepEqual(previousYearStudents, [student]);
+  const detailed = await getMobileAdminFinance(admin, input, { ...options, includePreviousYearDetails: true });
+  assert.deepEqual(detailed.previousYearStudents, [{
+    ...student, reference: { amountCents: 28500, paymentDay: 5, paymentMethod: "PIX" },
+  }]);
+  assert.deepEqual(detailed.scopeSummary, finance.scopeSummary);
+  assert.deepEqual(detailed.items, []);
+  const incomplete = await getMobileAdminFinance(admin, { ...period, query: "Bruno" }, {
+    ...options, includePreviousYearDetails: true,
+  });
+  assert.deepEqual(incomplete.previousYearStudents, [
+    { ...student, name: "Bruno", id: "other", reference: null },
+  ]);
+  const december = await getMobileAdminFinance(admin, { ...input, month: 12 }, options);
+  assert.equal(december.previousYearStudents?.some((row) => row.id === student.id), true);
   const legacy = await getMobileAdminFinance(admin, input, { ...options, rosterStore: undefined });
   assert.deepEqual(finance, legacy);
   assert.equal(finance.total, 0);

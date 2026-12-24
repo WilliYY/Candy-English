@@ -832,7 +832,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     today.year === selectedYear ? today.month : 1;
   const initialAgendaMonth = initialFinanceMonth;
   const previousAgendaIds = new Set(previousAgendaStudents.map(({ id }) => id));
-  const monthsByStudent = new Map(previousFinanceStudents.map(({ id, months }) => [id, months]));
+  const previousFinanceById = new Map(
+    previousFinanceStudents.map(({ id, months, reference }) => [id, { months, reference }]),
+  );
   const adminXpEvents: CandyXpEventInput[] = [];
 
   if (currentUser?.avatarPath) {
@@ -1142,7 +1144,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         year: expense.year,
       }))}
       financeStudents={financeStudents.map((student) => ({
-        previousYearMonths: monthsByStudent.get(student.id),
+        previousYear: previousFinanceById.get(student.id),
         address: student.address,
         amountCents: student.amountCents,
         cpf: student.cpf,

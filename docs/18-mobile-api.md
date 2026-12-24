@@ -15,6 +15,13 @@ cadastros ativos com aula regular no ano anterior e sem aula ativa no mês.
 Rotinas distintas do mesmo aluno conservam seus próprios identificadores.
 Esses dados ficam separados das aulas, mensalidades e respectivos totais.
 
+No GET de financeiro, combinar `includePreviousYearStudents=1` com
+`includePreviousYearDetails=1` acrescenta `reference` a cada cadastro de
+referência. O objeto contém apenas `amountCents`, `paymentDay` e
+`paymentMethod` da mensalidade de dezembro anterior, sem compras ou estado
+de pagamento. Dados incompletos retornam `null`. Sem a segunda opção, a
+estrutura original de três campos permanece inalterada.
+
 ## Manutenção com access token anterior — 01/11/2026
 
 `authorizeMobileAccess` consulta o estado atual da manutenção antes de autorizar

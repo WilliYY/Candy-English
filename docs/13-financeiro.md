@@ -225,6 +225,14 @@ antigos sem conta vinculada. Contas inativas e vínculos retirados ficam de fora
 Havendo retirada no novo ano, o cadastro só volta a ser referência depois de
 uma competência ativa posterior.
 
-A lista serve para consulta. Não cria nem renova planos e não interfere em
+Esses alunos aparecem nas mesmas fichas e linhas das mensalidades, por polo,
+dia de vencimento e nome. O mês exibido é o consultado. A indicação **Sem
+lançamento** distingue as referências dos pagamentos. O valor da mensalidade,
+o dia de vencimento e a forma de pagamento vêm de dezembro do ano anterior,
+sem compras adicionais. Se os dados estiverem incompletos, aparecem como
+**A definir**. O contador **Todos** inclui essas fichas. Não há botões de
+pagamento ou edição para elas.
+
+A visualização não cria nem renova planos e não interfere em
 totais, exportações, pagamentos, atrasos ou avisos da Catty. A abertura continua
 individual e sujeita às validações da seção anterior.

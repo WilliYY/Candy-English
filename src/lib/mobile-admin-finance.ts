@@ -61,6 +61,7 @@ export type MobileAdminFinanceStore = Pick<
 
 type Options = {
   rosterStore?: Pick<ReturnType<typeof getPrisma>, "financialStudent">;
+  includePreviousYearDetails?: boolean;
   now?: () => Date;
   store?: MobileAdminFinanceStore;
 };
@@ -250,7 +251,10 @@ export async function getMobileAdminFinance(
     ? (await previousFinanceRoster(options.rosterStore, year, parsed.data.unit))
         .filter(({ name, months }) => months.includes(month) &&
           (!normalizedQuery || name.toLocaleLowerCase("pt-BR").includes(normalizedQuery)))
-        .map(({ id, name, unit }) => ({ id, name, unit }))
+        .map(({ id, name, unit, reference }) => ({
+          id, name, unit,
+          ...(options.includePreviousYearDetails && { reference }),
+        }))
     : undefined;
   return {
     ...(previousYearStudents && { previousYearStudents }),

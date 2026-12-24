@@ -48,6 +48,7 @@ export async function GET(request: Request) {
       year: url.searchParams.get("year") ?? undefined,
     }, {
       rosterStore: url.searchParams.get("includePreviousYearStudents") === "1" ? getPrisma() : undefined,
+      includePreviousYearDetails: url.searchParams.get("includePreviousYearDetails") === "1",
     });
     return mobileJson({ finance, ok: true }, 200, requestId);
   } catch (error) {

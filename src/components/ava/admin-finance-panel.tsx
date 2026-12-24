@@ -143,8 +143,14 @@ export type AdminFinancePaymentRow = {
   year: number;
 };
 
+type FinanceReference = {
+  amountCents: number;
+  paymentDay: number;
+  paymentMethod: string;
+};
+
 export type AdminFinanceStudentRow = {
-  previousYearMonths?: number[];
+  previousYear?: { months: number[]; reference: FinanceReference | null };
   address: string | null;
   amountCents: number;
   cpf: string | null;
@@ -187,6 +193,11 @@ type FinanceMonthRow = AdminFinanceStudentRow & {
   paidAt: string | null;
   payment: AdminFinancePaymentRow;
   status: Exclude<FinanceStatus, "inactive">;
+};
+
+type FinanceReferenceRow = Pick<AdminFinanceStudentRow, "id" | "name" | "phone" | "unit"> & {
+  status: "reference";
+  reference: FinanceReference | null;
 };
 
 type AdminFinancePanelProps = {
@@ -1036,24 +1047,50 @@ function FinanceStudentSheetRow({
   isSelected,
   onSelect,
   row,
+  year,
 }: {
   activeMonth: number;
   activeMonthLabel: string;
   isSelected: boolean;
-  onSelect: () => void;
-  row: FinanceMonthRow;
+  onSelect: (id: string) => void;
+  row: FinanceMonthRow | FinanceReferenceRow;
+  year: number;
 }) {
-  const classes = getStatusClasses(row.status);
+  const isReference = row.status === "reference";
+  const details = isReference ? row.reference : row;
+  const method = details ? formatPaymentMethod(details.paymentMethod) : "A definir";
+  const classes = isReference
+    ? { accent: "bg-violet-400", amount: "text-violet-900", icon: "bg-violet-700 text-white" }
+    : getStatusClasses(row.status);
+  const identity = (
+    <>
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold uppercase shadow-sm",
+          classes.icon,
+        )}
+      >
+        {getFinanceInitials(row.name)}
+      </span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <strong className="block text-sm font-extrabold text-primary">{row.name}</strong>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{row.phone || method}</span>
+      </span>
+    </>
+  );
 
   return (
     <article
-      onClick={onSelect}
+      data-finance-state={row.status}
+      onClick={isReference ? undefined : () => onSelect(row.id)}
       className={cn(
-        "group relative grid min-w-0 cursor-pointer grid-cols-2 items-center gap-x-3 gap-y-3 border-b border-primary/10 p-3 text-left transition-colors last:border-b-0 lg:grid-cols-[minmax(180px,1.45fr)_minmax(88px,0.58fr)_minmax(110px,0.72fr)_minmax(92px,0.55fr)_minmax(140px,0.9fr)_minmax(112px,0.7fr)] lg:gap-2 lg:px-3 lg:py-2.5",
-        row.isPaid
-          ? "bg-emerald-50/65 hover:bg-emerald-100/65"
-          : "bg-amber-50/70 hover:bg-amber-100/70",
-        isSelected
+        "group relative grid min-w-0 grid-cols-2 items-center gap-x-3 gap-y-3 border-b border-primary/10 p-3 text-left transition-colors last:border-b-0 @min-[810px]:grid-cols-[minmax(180px,1.45fr)_minmax(88px,0.58fr)_minmax(110px,0.72fr)_minmax(92px,0.55fr)_minmax(140px,0.9fr)_minmax(112px,0.7fr)] @min-[810px]:gap-2 @min-[810px]:py-2.5",
+        isReference
+          ? "bg-violet-50/60"
+          : row.isPaid
+            ? "cursor-pointer bg-emerald-50/65 hover:bg-emerald-100/65"
+            : "cursor-pointer bg-amber-50/70 hover:bg-amber-100/70",
+        !isReference && isSelected
           ? "z-10 ring-2 ring-inset ring-primary/45"
           : "",
       )}
@@ -1062,90 +1099,91 @@ function FinanceStudentSheetRow({
         aria-hidden="true"
         className={cn("absolute inset-y-0 left-0 w-1", classes.accent)}
       />
-      <button
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          onSelect();
-        }}
-        className="col-span-2 flex w-full min-w-0 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:col-span-1"
-      >
-        <span
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold uppercase shadow-sm",
-            classes.icon,
-          )}
+      {isReference ? (
+        <span className="col-span-2 flex min-w-0 items-center gap-2 @min-[810px]:col-span-1">
+          {identity}
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(row.id);
+          }}
+          className="col-span-2 flex w-full min-w-0 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @min-[810px]:col-span-1"
         >
-          {getFinanceInitials(row.name)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <strong className="block truncate text-sm font-extrabold text-primary">
-            {row.name}
-          </strong>
-          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-            {row.phone || formatPaymentMethod(row.paymentMethod)}
-          </span>
-        </span>
-      </button>
+          {identity}
+        </button>
+      )}
 
       <span className="min-w-0">
-        <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/50 lg:hidden">
-          Mes
+        <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/65 @min-[810px]:hidden">
+          Mês
         </span>
         <strong className="block truncate text-sm font-extrabold text-primary">
           {activeMonthLabel}
         </strong>
-        <span className="mt-0.5 block text-xs text-muted-foreground">{row.payment.year}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{year}</span>
       </span>
 
       <span className="min-w-0">
-        <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/50 lg:hidden">
+        <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/65 @min-[810px]:hidden">
           Mensalidade
         </span>
         <strong
           className={cn(
-            "block truncate text-sm font-extrabold tabular-nums",
+            "block text-sm font-extrabold tabular-nums [overflow-wrap:anywhere]",
             classes.amount,
           )}
         >
-          {formatCurrency(row.amountCents)}
+          {details ? formatCurrency(details.amountCents) : "A definir"}
         </strong>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-          {getInstallmentLabel(row.payment)}
+        <span className="mt-0.5 block text-xs text-muted-foreground">
+          {isReference ? `Ref. dez/${year - 1}` : getInstallmentLabel(row.payment)}
         </span>
       </span>
 
       <span className="min-w-0">
-        <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/50 lg:hidden">
+        <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/65 @min-[810px]:hidden">
           Vencimento
         </span>
         <strong className="block text-sm font-extrabold text-primary">
-          Dia {row.paymentDay}
+          {details ? `Dia ${details.paymentDay}` : "A definir"}
         </strong>
         <span className="mt-0.5 block text-xs text-muted-foreground">
-          {formatPaymentMethod(row.paymentMethod)}
+          {method}
         </span>
       </span>
 
-      <span className="col-span-2 min-w-0 lg:col-span-1">
-        <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/50 lg:hidden">
-          Situacao
+      <span className="col-span-2 min-w-0 @min-[810px]:col-span-1">
+        <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/65 @min-[810px]:hidden">
+          Situação
         </span>
         <span className="flex flex-wrap gap-1.5">
-          {row.status === "incomplete" ? (
+          {isReference ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-white px-2 py-1 text-[0.7rem] font-bold text-violet-900">
+              <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
+              Sem lançamento
+            </span>
+          ) : row.status === "incomplete" ? (
             <RegistrationCompletenessPill isComplete={false} />
           ) : (
             <StatusPill status={row.status} />
           )}
         </span>
-        <span className="mt-1 block truncate text-[0.7rem] font-semibold text-muted-foreground">
-          {getPaymentTimelineLabel(row)}
+        <span className="mt-1 block text-[0.7rem] font-semibold text-muted-foreground">
+          {isReference ? "Fora dos totais" : getPaymentTimelineLabel(row)}
         </span>
       </span>
 
-      <span className="col-span-2 grid gap-2 lg:col-span-1">
-        {row.status === "incomplete" ? (
-          <Button type="button" size="sm" variant="outline" onClick={onSelect}>
+      <span className="col-span-2 grid gap-2 @min-[810px]:col-span-1">
+        {isReference ? (
+          <span className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-violet-800">
+            <Eye aria-hidden="true" className="size-3.5" />
+            Só consulta
+          </span>
+        ) : row.status === "incomplete" ? (
+          <Button type="button" size="sm" variant="outline" onClick={(event) => { event.stopPropagation(); onSelect(row.id); }}>
             <Pencil data-icon="inline-start" />
             Completar
           </Button>
@@ -1177,7 +1215,7 @@ function FinanceUnitSheet({
   activeMonth: number;
   activeMonthLabel: string;
   onSelectStudent: (studentId: string) => void;
-  previousStudents: Pick<AdminFinanceStudentRow, "id" | "name">[];
+  previousStudents: FinanceReferenceRow[];
   rows: FinanceMonthRow[];
   selectedStudentId: string | null;
   unit: FinancialUnit;
@@ -1186,12 +1224,19 @@ function FinanceUnitSheet({
   const tone = getFinancialUnitTone(unit);
   const totalAmount = rows.reduce((total, row) => total + row.amountCents, 0);
   const paidCount = rows.filter((row) => row.isPaid).length;
+  const sheetRows = previousStudents.length
+    ? [...rows, ...previousStudents].sort((a, b) => {
+        const dayA = a.status === "reference" ? a.reference?.paymentDay ?? 32 : a.paymentDay;
+        const dayB = b.status === "reference" ? b.reference?.paymentDay ?? 32 : b.paymentDay;
+        return dayA - dayB || a.name.localeCompare(b.name, "pt-BR");
+      })
+    : rows;
 
   return (
     <section
       aria-label={`${formatFinancialUnitPolo(unit)} ${formatFinancialUnitShort(unit)}`}
       className={cn(
-        "overflow-hidden rounded-lg border shadow-[0_12px_28px_rgba(65,42,76,0.07)]",
+        "@container min-w-0 overflow-hidden rounded-lg border shadow-[0_12px_28px_rgba(65,42,76,0.07)]",
         tone.sheet,
       )}
     >
@@ -1210,7 +1255,9 @@ function FinanceUnitSheet({
               {formatFinancialUnitPolo(unit)} - {formatFinancialUnitShort(unit)}
             </strong>
             <span className="mt-0.5 block text-xs font-semibold text-white/78">
-              {rows.length} mensalidade(s) em {activeMonthLabel}
+              {previousStudents.length > 0
+                ? `${sheetRows.length} aluno(s) em ${activeMonthLabel} · ${previousStudents.length} sem lançamento`
+                : `${rows.length} mensalidade(s) em ${activeMonthLabel}`}
             </span>
           </span>
         </span>
@@ -1224,51 +1271,32 @@ function FinanceUnitSheet({
         </span>
       </header>
 
-      {rows.length === 0 && previousStudents.length === 0 ? (
+      {sheetRows.length === 0 ? (
         <div className="flex min-h-24 items-center justify-center bg-white/80 px-4 py-6 text-center text-sm text-muted-foreground">
           Nenhum aluno deste polo corresponde aos filtros atuais.
         </div>
-      ) : rows.length > 0 ? (
+      ) : (
         <div className="bg-white/80">
-          <div className="hidden grid-cols-[minmax(180px,1.45fr)_minmax(88px,0.58fr)_minmax(110px,0.72fr)_minmax(92px,0.55fr)_minmax(140px,0.9fr)_minmax(112px,0.7fr)] items-center gap-2 border-b border-primary/12 bg-white/75 px-3 py-2.5 text-[0.66rem] font-extrabold uppercase tracking-[0.1em] text-primary/58 lg:grid">
+          <div className="hidden grid-cols-[minmax(180px,1.45fr)_minmax(88px,0.58fr)_minmax(110px,0.72fr)_minmax(92px,0.55fr)_minmax(140px,0.9fr)_minmax(112px,0.7fr)] items-center gap-2 border-b border-primary/12 bg-white/75 px-3 py-2.5 text-[0.66rem] font-extrabold uppercase tracking-[0.1em] text-primary/65 @min-[810px]:grid">
             <span>Aluno</span>
-            <span>Mes</span>
+            <span>Mês</span>
             <span>Mensalidade</span>
             <span>Vencimento</span>
-            <span>Situacao</span>
-            <span className="text-center">Acao</span>
+            <span>Situação</span>
+            <span className="text-center">Ação</span>
           </div>
-          {rows.map((row) => (
+          {sheetRows.map((row) => (
             <FinanceStudentSheetRow
-              key={`${row.id}-${activeMonth}-${row.payment.updatedAt}`}
+              key={`${row.id}-${activeMonth}-${row.status === "reference" ? "reference" : row.payment.updatedAt}`}
               activeMonth={activeMonth}
               activeMonthLabel={activeMonthLabel}
               isSelected={selectedStudentId === row.id}
-              onSelect={() => onSelectStudent(row.id)}
+              onSelect={onSelectStudent}
               row={row}
+              year={year}
             />
           ))}
         </div>
-      ) : null}
-      {previousStudents.length > 0 && (
-        <section className="border-t border-primary/10 bg-white/90 p-4">
-          <h4 className="flex flex-wrap items-center gap-2 text-sm font-bold text-primary">
-            Alunos de {year - 1} sem mensalidade em {activeMonthLabel}
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs tabular-nums">
-              {previousStudents.length}
-            </span>
-          </h4>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Cadastros de dezembro de {year - 1}. Não entram nos totais nem nos avisos de cobrança.
-          </p>
-          <ul className="mt-3 grid gap-x-5 sm:grid-cols-2 xl:grid-cols-3">
-            {previousStudents.map((student) => (
-              <li key={student.id} className="min-w-0 break-words border-t border-primary/10 py-2 text-sm font-medium">
-                {student.name}
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </section>
   );
@@ -2096,6 +2124,15 @@ export function AdminFinancePanel({
     });
   }, [searchTerm, statusFilter, unitMonthRows]);
 
+  const referenceRows = useMemo<FinanceReferenceRow[]>(
+    () => students.flatMap(({ id, name, phone, unit, previousYear }) => {
+      if ((unitFilter !== "ALL" && unit !== unitFilter) || !previousYear?.months.includes(activeMonth)) {
+        return [];
+      }
+      return [{ id, name, phone, unit, status: "reference" as const, reference: previousYear.reference }];
+    }),
+    [activeMonth, students, unitFilter],
+  );
   const financeStatusCounts = useMemo(
     () =>
       unitMonthRows.reduce(
@@ -2105,7 +2142,7 @@ export function AdminFinancePanel({
           return counts;
         },
         {
-          ALL: 0,
+          ALL: referenceRows.length,
           incomplete: 0,
           overdue: 0,
           paid: 0,
@@ -2115,7 +2152,7 @@ export function AdminFinancePanel({
           number
         >,
       ),
-    [unitMonthRows],
+    [unitMonthRows, referenceRows.length],
   );
 
   const visibleUnitGroups = useMemo(
@@ -2124,17 +2161,16 @@ export function AdminFinancePanel({
         (unit) => unitFilter === "ALL" || unit === unitFilter,
       ).map((unit) => ({
         previousStudents: statusFilter === "ALL"
-          ? students.filter((student) =>
+          ? referenceRows.filter((student) =>
               student.unit === unit &&
-              student.previousYearMonths?.includes(activeMonth) &&
               (student.name.toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
                 student.phone?.includes(searchTerm.trim())),
-            ).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+            )
           : [],
         rows: filteredRows.filter((row) => row.unit === unit),
         unit,
       })),
-    [activeMonth, filteredRows, searchTerm, statusFilter, students, unitFilter],
+    [filteredRows, referenceRows, searchTerm, statusFilter, unitFilter],
   );
   const previousStudentCount = visibleUnitGroups.reduce(
     (sum, group) => sum + group.previousStudents.length,
@@ -3202,7 +3238,7 @@ export function AdminFinancePanel({
             <div className="flex flex-col gap-3 rounded-lg border border-primary/12 bg-white/78 p-3 text-xs font-semibold text-muted-foreground shadow-sm lg:flex-row lg:items-center lg:justify-between">
               <span className="inline-flex items-center gap-1.5 text-primary">
                 <SlidersHorizontal aria-hidden="true" className="size-3.5" />
-                Mostrando {filteredRows.length} de {unitMonthRows.length} mensalidades
+                Mostrando {filteredRows.length + previousStudentCount} de {financeStatusCounts.ALL} alunos
               </span>
               <span className="hidden gap-2 overflow-x-auto sm:flex" aria-label="Filtrar por situacao">
                 {(
