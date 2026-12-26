@@ -14,7 +14,7 @@ export function AdminFinanceOpenPeriod({ students, year, month }: {
   const [pending, startTransition] = useTransition();
   const selected = students.find((student) => student.id === studentId);
   function openPeriod() {
-    if (!selected || !window.confirm(`Criar somente a mensalidade de ${month}/${year} de ${selected.name}, com o valor recorrente atual? Isso registra uma pendencia interna. Nao envia cobranca.`)) return;
+    if (!selected || !window.confirm(`Criar somente a mensalidade de ${month}/${year} de ${selected.name}? Usaremos a previsão salva para o mês ou, se não houver, o cadastro recorrente. Isso registra uma pendência interna sem enviar cobrança.`)) return;
     setMessage(null);
     startTransition(async () => {
       const result = await openAdminFinancialPeriod({ studentId, year, month, confirmCreate: true });

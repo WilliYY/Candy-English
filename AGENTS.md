@@ -130,6 +130,8 @@ Leitura minima recomendada:
 
 ## Financeiro
 
+- Na planilha mensal, preserve **Editar** nas referências sem lançamento e nas mensalidades. A previsão ajustada em `FinancialForecast` vale só para o mês e nunca equivale a pagamento. A abertura explícita e o ajuste de uma mensalidade exigem ADMIN ativo, versão e transação. Use o mesmo serviço na web e no app. A ficha de aulas precisa de vínculo pelo StudentProfile e de confirmação separada para aplicar a rotina no mês. Consulte `docs/13-financeiro.md` e `docs/14-agenda.md`.
+
 O financeiro administrativo completo fica em `/ava/admin?task=financeiro`. A Teacher usa `/ava/teacher?task=financeiro` para acompanhar pago/pendente/atrasado de todos os alunos ativos sem valores e, em bloco separado, consultar somente valores e itens da propria fatura pessoal de doces.
 
 - Nao tratar como pagamento online sem pedido explicito.

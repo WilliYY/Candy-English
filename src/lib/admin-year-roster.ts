@@ -41,6 +41,10 @@ export async function previousFinanceRoster(
     orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       id: true, name: true, unit: true,
+      forecasts: {
+        where: { year },
+        select: { month: true, amountCents: true, paymentDay: true, paymentMethod: true },
+      },
       payments: {
         where: { OR: [{ year }, { year: year - 1, month: 12, isActive: true }] },
         select: {
@@ -50,7 +54,7 @@ export async function previousFinanceRoster(
       },
     },
   });
-  return students.map(({ id, name, unit, payments }) => {
+  return students.map(({ id, name, unit, payments, forecasts = [] }) => {
     const december = payments.find((p) => p.year === year - 1 && p.month === 12 && p.isActive);
     const reference = december && {
       amountCents: december.snapshotAmountCents,
@@ -60,6 +64,7 @@ export async function previousFinanceRoster(
     return {
       id, name, unit,
       months: monthsWithoutPayment(payments.filter((p) => p.year === year)),
+      forecasts: Object.fromEntries(forecasts.map(({ month, ...terms }) => [month, terms])),
       reference: reference && hasCompleteFinancialRegistration(reference) ? reference : null,
     };
   });

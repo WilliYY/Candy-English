@@ -317,3 +317,9 @@ dados no final.
 - Não publicar o app antes da migration e do smoke integrado no ambiente.
 - As operações de escrita dos módulos serão extraídas das server actions para
   serviços de domínio compartilhados, sem duplicar regras entre web e API.
+
+### Ajustes mensais do Financeiro administrativo — 26/12/2026
+
+Em `/api/mobile/v1/admin/finance/editor`, GET com `studentId` financeiro, `year` e `month` retorna `editor` com versão opaca, tipo FORECAST ou PAYMENT, valores do mês e agenda autorizada ou nula. Exige sessão mobile ADMIN ativa. O contrato anterior da lista permanece igual e a referência inclui a previsão ajustada quando existir.
+
+POST com os mesmos identificadores, `version` e `action` aceita FORECAST, CREATE ou UPDATE com `amountCents`, `paymentDay` e `paymentMethod`. Para AGENDA use a versão da agenda, `weekdays` (0–6), `time` (HH:mm) e `applyMonth`. O cliente confirma a criação de pendência e a aplicação de aulas. Em conflito, recarregue a ficha antes de reenviar. A resposta de sucesso contém `ok` e `message`. Consulte os documentos 13 e 14.

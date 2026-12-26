@@ -757,6 +757,7 @@ model FinancialStudent {
   studentProfileId                String?                 @unique
   studentProfile                  StudentProfile?         @relation(fields: [studentProfileId], references: [id], onDelete: SetNull)
   payments                        FinancialPayment[]
+  forecasts                       FinancialForecast[]
   sales                           Sale[]
   logs                            FinancialLog[]
   convertedStudentPreRegistration StudentPreRegistration? @relation("StudentPreRegistrationConvertedFinancialStudent")
@@ -765,6 +766,19 @@ model FinancialStudent {
 
   @@index([unit, paymentDay, name])
   @@index([paymentDay, name])
+}
+
+model FinancialForecast {
+  studentId     String
+  student       FinancialStudent @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  year          Int
+  month         Int
+  amountCents   Int
+  paymentDay    Int
+  paymentMethod String
+  updatedAt     DateTime         @updatedAt
+
+  @@id([studentId, year, month])
 }
 
 model FinancialPayment {

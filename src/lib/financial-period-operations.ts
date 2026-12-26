@@ -1,4 +1,4 @@
-import type { Prisma } from "@/generated/prisma/client";
+import type { FinancialStudent, Prisma } from "@/generated/prisma/client";
 import { hasCompleteFinancialRegistration } from "@/lib/financial-completeness";
 import { getPrisma } from "@/lib/prisma";
 import { financialPeriodCandidatesSchema, openFinancialPeriodSchema } from "@/lib/validations/financial-period";
@@ -20,7 +20,10 @@ export async function openFinancialPeriod(
     await tx.$queryRaw`SELECT "id" FROM "FinancialStudent" WHERE "id" = ${studentId} FOR UPDATE`;
     const student = await tx.financialStudent.findUnique({
       where: { id: studentId },
-      include: { studentProfile: { select: { user: { select: { isActive: true, role: true } } } } },
+      include: {
+        studentProfile: { select: { user: { select: { isActive: true, role: true } } } },
+        forecasts: { where: { year, month }, select: { amountCents: true, paymentDay: true, paymentMethod: true } },
+      },
     });
     if (!student || !student.studentProfile?.user.isActive || student.studentProfile.user.role !== "STUDENT") {
       throw new FinancialPeriodError("Selecione um aluno financeiro com conta ativa.");
@@ -30,6 +33,15 @@ export async function openFinancialPeriod(
       if (!existing.isActive) throw new FinancialPeriodError("A mensalidade foi retirada. A abertura nao reativa registros encerrados.");
       return { created: false, paymentId: existing.id };
     }
+    return createLockedFinancialPayment(tx, actor, { ...student, ...student.forecasts?.[0] }, year, month);
+  });
+}
+
+// Os dois fluxos de abertura já validaram o administrador e bloquearam o aluno.
+export async function createLockedFinancialPayment(
+  tx: Prisma.TransactionClient, actor: { id: string }, student: FinancialStudent, year: number, month: number,
+) {
+    const studentId = student.id;
     if (!hasCompleteFinancialRegistration(student)) throw new FinancialPeriodError("Complete valor, vencimento e forma de pagamento do aluno.");
     const previous = await tx.financialPayment.findFirst({
       where: { studentId, OR: [{ year: { lt: year } }, { year, month: { lt: month } }] },
@@ -59,7 +71,6 @@ export async function openFinancialPeriod(
       description: `Competencia ${month}/${year} aberta explicitamente para ${student.name}.`,
     } });
     return { created: true, paymentId: payment.id };
-  });
 }
 
 export async function listFinancialPeriodCandidates(actorId: string, input: unknown, options: {

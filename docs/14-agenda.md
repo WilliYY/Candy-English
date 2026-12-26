@@ -222,3 +222,25 @@ continuam em Todos. Os horários do cadastro aparecem como referência por polo.
 Não há cópia de aulas, presenças, faltas ou reposições. O administrador pode
 voltar à visão diária ou programar a rotina na ficha do aluno. Com aulas já
 lançadas no mês inicial, a agenda continua abrindo na visão diária.
+
+## Dias e horário pelo Financeiro — 26/12/2026
+
+Na ficha mensal, o **ADMIN** ativo pode editar os dias da semana e o horário
+padrão da Agenda. Salvar o padrão mantém todas as aulas como estão. A opção
+de aplicar no mês também cria ou ajusta as aulas regulares previstas e retira
+da grade as que saíram dos dias escolhidos. O alcance vai de hoje, no fuso
+de São Paulo, ou do primeiro dia do mês futuro selecionado, até o fim desse
+mês. O padrão é do cadastro do aluno e pode servir a outros meses.
+
+O vínculo usa o mesmo `StudentProfile` do Financeiro. Se o aluno ativo ainda
+não tem Agenda, o primeiro salvamento explícito cria o cadastro vinculado.
+Sem perfil, com vínculo inativo ou diante de um possível cadastro de mesmo
+nome no polo ao criar a Agenda, confira o cadastro na Secretaria. O nome
+sozinho nunca vincula alunos. Abrir a ficha não cria registros.
+
+Presenças, faltas, reposições e aulas passadas são preservadas. Uma aula que
+sairia da rotina com observações, mais de uma aula regular no mesmo dia ou
+choque com outra aula exige revisão na Agenda. O serviço compara a versão da
+rotina e das aulas sob bloqueio transacional, audita em `AgendaLog` e não
+grava no Financeiro. Ver `src/lib/finance-agenda-editor.ts` e
+`src/lib/__tests__/finance-agenda-editor.test.ts`.

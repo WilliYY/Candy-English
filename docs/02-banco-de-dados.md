@@ -111,6 +111,7 @@ Financeiro:
 
 - `FinancialStudent`
 - `FinancialPayment`
+- `FinancialForecast` guarda a previsão ajustada por aluno financeiro, ano e mês. Chave composta única, valor em centavos, vencimento, forma e versão. A migration aditiva `20261226130000_monthly_financial_forecasts` cria a tabela vazia antes da atualização do app. Sem carga retroativa. Uma mensalidade real tem precedência na leitura.
 - `FinancialExpense`
 - `FinancialLog`
 

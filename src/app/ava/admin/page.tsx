@@ -833,7 +833,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const initialAgendaMonth = initialFinanceMonth;
   const previousAgendaIds = new Set(previousAgendaStudents.map(({ id }) => id));
   const previousFinanceById = new Map(
-    previousFinanceStudents.map(({ id, months, reference }) => [id, { months, reference }]),
+    previousFinanceStudents.map(({ id, months, reference, forecasts }) => [id, { months, reference, forecasts }]),
   );
   const adminXpEvents: CandyXpEventInput[] = [];
 

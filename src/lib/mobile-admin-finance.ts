@@ -251,9 +251,9 @@ export async function getMobileAdminFinance(
     ? (await previousFinanceRoster(options.rosterStore, year, parsed.data.unit))
         .filter(({ name, months }) => months.includes(month) &&
           (!normalizedQuery || name.toLocaleLowerCase("pt-BR").includes(normalizedQuery)))
-        .map(({ id, name, unit, reference }) => ({
+        .map(({ id, name, unit, reference, forecasts }) => ({
           id, name, unit,
-          ...(options.includePreviousYearDetails && { reference }),
+          ...(options.includePreviousYearDetails && { reference: forecasts[month] ?? reference }),
         }))
     : undefined;
   return {

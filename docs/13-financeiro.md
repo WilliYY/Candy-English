@@ -230,8 +230,8 @@ dia de vencimento e nome. O mês exibido é o consultado. A indicação **Sem
 lançamento** distingue as referências dos pagamentos. O valor da mensalidade,
 o dia de vencimento e a forma de pagamento vêm de dezembro do ano anterior,
 sem compras adicionais. Se os dados estiverem incompletos, aparecem como
-**A definir**. O contador **Todos** inclui essas fichas. Não há botões de
-pagamento ou edição para elas.
+**A definir**. O contador **Todos** inclui essas fichas. O botão **Editar**
+abre os ajustes do mês. A baixa só aparece depois de lançar a mensalidade.
 
 O **Total previsto** do mês soma os lançamentos completos e as mensalidades
 estimadas com base em dezembro. A ficha **Sem lançamento** entra somente na
@@ -244,3 +244,11 @@ Recebimentos, valores em aberto, atrasos, percentual recebido, exportações e
 avisos da Catty continuam restritos aos lançamentos reais. A visualização não
 cria mensalidades nem renova planos. A abertura continua individual e sujeita
 às validações da seção anterior.
+
+### Editar no controle mensal — 26/12/2026
+
+- Na ficha **Sem lançamento**, clique no nome ou em **Editar**. Altere valor, vencimento e forma de pagamento. **Salvar previsão** grava só o planejamento desse aluno e mês. A nova previsão substitui a referência de dezembro na lista e nos totais previstos, sem gerar débito, baixa, mensagem ou aula.
+- **Lançar mensalidade** pede confirmação e cria uma única pendência interna com os dados exibidos. Depois use **Pago hoje**, **Desfazer** ou os detalhes do recebimento na ficha normal. A tela de abertura avulsa usa a previsão mensal salva quando disponível e o cadastro recorrente nos demais casos.
+- **Salvar mensalidade** altera só o valor base, o vencimento e a forma da mensalidade selecionada. Preserva parcelas, compras, baixa, data paga, observações e os demais meses. O editor antigo de dados fixos continua separado.
+- O editor atende também fichas financeiras antigas sem login quando existe uma referência ativa de dezembro. Não reativa retiradas ou contas inativas. A abertura continua respeitando os limites das parcelas. A configuração de aulas depende do perfil vinculado e tem confirmação própria, conforme o documento 14.
+- Web e aplicativo usam `src/lib/finance-editor.ts`. O servidor verifica ADMIN ativo, escopo mensal e versão. As operações financeiras bloqueiam o aluno e as competências relevantes e registram o autor em FinancialLog na mesma transação. A tela desatualizada deve ser reaberta. Testes em `finance-editor.test.ts` e `finance-agenda-editor.test.ts`.

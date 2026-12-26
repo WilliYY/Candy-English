@@ -40,6 +40,7 @@ import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { SchoolYearSelect } from "@/components/ava/school-year-select";
 import { AdminFinanceOpenPeriod } from "@/components/ava/admin-finance-open-period";
+import { FinanceMonthlyEditor } from "@/components/ava/finance-monthly-editor";
 import { useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -151,7 +152,7 @@ type FinanceReference = {
 };
 
 export type AdminFinanceStudentRow = {
-  previousYear?: { months: number[]; reference: FinanceReference | null };
+  previousYear?: { months: number[]; reference: FinanceReference | null; forecasts: Record<number, FinanceReference> };
   address: string | null;
   amountCents: number;
   cpf: string | null;
@@ -198,6 +199,7 @@ type FinanceMonthRow = AdminFinanceStudentRow & {
 
 type FinanceReferenceRow = Pick<AdminFinanceStudentRow, "id" | "name" | "phone" | "unit"> & {
   status: "reference";
+  adjusted: boolean;
   reference: FinanceReference | null;
 };
 
@@ -1046,6 +1048,7 @@ function FinanceStudentSheetRow({
   activeMonth,
   activeMonthLabel,
   isSelected,
+  onEdit,
   onSelect,
   row,
   year,
@@ -1053,6 +1056,7 @@ function FinanceStudentSheetRow({
   activeMonth: number;
   activeMonthLabel: string;
   isSelected: boolean;
+  onEdit: (id: string) => void;
   onSelect: (id: string) => void;
   row: FinanceMonthRow | FinanceReferenceRow;
   year: number;
@@ -1083,11 +1087,11 @@ function FinanceStudentSheetRow({
   return (
     <article
       data-finance-state={row.status}
-      onClick={isReference ? undefined : () => onSelect(row.id)}
+      onClick={() => isReference ? onEdit(row.id) : onSelect(row.id)}
       className={cn(
         "group relative grid min-w-0 grid-cols-2 items-center gap-x-3 gap-y-3 border-b border-primary/10 p-3 text-left transition-colors last:border-b-0 @min-[810px]:grid-cols-[minmax(180px,1.45fr)_minmax(88px,0.58fr)_minmax(110px,0.72fr)_minmax(92px,0.55fr)_minmax(140px,0.9fr)_minmax(112px,0.7fr)] @min-[810px]:gap-2 @min-[810px]:py-2.5",
         isReference
-          ? "bg-violet-50/60"
+          ? "cursor-pointer bg-violet-50/60 hover:bg-violet-100/70"
           : row.isPaid
             ? "cursor-pointer bg-emerald-50/65 hover:bg-emerald-100/65"
             : "cursor-pointer bg-amber-50/70 hover:bg-amber-100/70",
@@ -1100,22 +1104,17 @@ function FinanceStudentSheetRow({
         aria-hidden="true"
         className={cn("absolute inset-y-0 left-0 w-1", classes.accent)}
       />
-      {isReference ? (
-        <span className="col-span-2 flex min-w-0 items-center gap-2 @min-[810px]:col-span-1">
-          {identity}
-        </span>
-      ) : (
         <button
           type="button"
           onClick={(event) => {
             event.stopPropagation();
-            onSelect(row.id);
+            if (isReference) onEdit(row.id);
+            else onSelect(row.id);
           }}
           className="col-span-2 flex w-full min-w-0 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @min-[810px]:col-span-1"
         >
           {identity}
         </button>
-      )}
 
       <span className="min-w-0">
         <span className="mb-1 block text-[0.64rem] font-bold uppercase text-primary/65 @min-[810px]:hidden">
@@ -1140,7 +1139,7 @@ function FinanceStudentSheetRow({
           {details ? formatCurrency(details.amountCents) : "A definir"}
         </strong>
         <span className="mt-0.5 block text-xs text-muted-foreground">
-          {isReference ? `Ref. dez/${year - 1}` : getInstallmentLabel(row.payment)}
+          {isReference ? row.adjusted ? "Previsão ajustada" : `Ref. dez/${year - 1}` : getInstallmentLabel(row.payment)}
         </span>
       </span>
 
@@ -1180,17 +1179,15 @@ function FinanceStudentSheetRow({
       </span>
 
       <span className="col-span-2 grid gap-2 @min-[810px]:col-span-1">
-        {isReference ? (
-          <span className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-violet-800">
-            <Eye aria-hidden="true" className="size-3.5" />
-            Só consulta
-          </span>
-        ) : row.status === "incomplete" ? (
-          <Button type="button" size="sm" variant="outline" onClick={(event) => { event.stopPropagation(); onSelect(row.id); }}>
+        <Button type="button" size="sm" variant="outline"
+            className="border-violet-200 bg-white font-bold text-violet-900 hover:bg-violet-100"
+            aria-label={`Editar mensalidade e aulas de ${row.name}`}
+            aria-haspopup="dialog"
+            onClick={(event) => { event.stopPropagation(); onEdit(row.id); }}>
             <Pencil data-icon="inline-start" />
-            Completar
-          </Button>
-        ) : (
+            {row.status === "incomplete" ? "Completar" : "Editar"}
+        </Button>
+        {!isReference && row.status !== "incomplete" && (
           <FinanceStatusButton
             year={row.payment.year}
             expectedUpdatedAt={row.payment.updatedAt}
@@ -1208,6 +1205,7 @@ function FinanceStudentSheetRow({
 function FinanceUnitSheet({
   activeMonth,
   activeMonthLabel,
+  onEdit,
   onSelectStudent,
   previousStudents,
   rows,
@@ -1217,6 +1215,7 @@ function FinanceUnitSheet({
 }: {
   activeMonth: number;
   activeMonthLabel: string;
+  onEdit: (studentId: string) => void;
   onSelectStudent: (studentId: string) => void;
   previousStudents: FinanceReferenceRow[];
   rows: FinanceMonthRow[];
@@ -1299,6 +1298,7 @@ function FinanceUnitSheet({
               activeMonth={activeMonth}
               activeMonthLabel={activeMonthLabel}
               isSelected={selectedStudentId === row.id}
+              onEdit={onEdit}
               onSelect={onSelectStudent}
               row={row}
               year={year}
@@ -1922,6 +1922,8 @@ export function AdminFinancePanel({
   const [activeMonth, setActiveMonth] = useState(initialMonth);
   const [financeView, setFinanceView] = useState<FinanceView>("STUDENTS");
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = editingId ? students.find((s) => s.id === editingId) : null;
   const [searchTerm, setSearchTerm] = useState("");
   const [avaStudentSearch, setAvaStudentSearch] = useState("");
   const [avaStudentUnitFilter, setAvaStudentUnitFilter] =
@@ -2137,7 +2139,8 @@ export function AdminFinancePanel({
       if ((unitFilter !== "ALL" && unit !== unitFilter) || !previousYear?.months.includes(activeMonth)) {
         return [];
       }
-      return [{ id, name, phone, unit, status: "reference" as const, reference: previousYear.reference }];
+      const adjusted = previousYear.forecasts[activeMonth];
+      return [{ id, name, phone, unit, status: "reference" as const, adjusted: Boolean(adjusted), reference: adjusted ?? previousYear.reference }];
     }),
     [activeMonth, students, unitFilter],
   );
@@ -2371,6 +2374,17 @@ export function AdminFinancePanel({
 
   return (
     <div className="flex flex-col gap-5 pb-28 lg:pr-20">
+      {editing && (
+        <FinanceMonthlyEditor
+          key={`${editing.id}-${year}-${activeMonth}`}
+          studentId={editing.id}
+          name={editing.name}
+          year={year}
+          month={activeMonth}
+          monthLabel={activeMonthLabel}
+          onClose={() => setEditingId(null)}
+        />
+      )}
       {financeView === "STUDENTS" && (
         <AdminFinanceOpenPeriod
           students={students.filter((student) =>
@@ -3310,6 +3324,7 @@ export function AdminFinancePanel({
                   key={group.unit}
                   activeMonth={activeMonth}
                   activeMonthLabel={activeMonthLabel}
+                  onEdit={setEditingId}
                   onSelectStudent={setSelectedStudentId}
                   previousStudents={group.previousStudents}
                   rows={group.rows}
@@ -3445,7 +3460,7 @@ export function AdminFinancePanel({
                     </summary>
                     <div className="mt-3">
                       <FinanceStudentEditForm
-                        key={`${selectedRow.id}-${activeMonth}-${selectedRow.payment.id}`}
+                        key={`${selectedRow.id}-${activeMonth}-${selectedRow.payment.updatedAt}`}
                         month={activeMonth}
                         row={selectedRow}
                       />
