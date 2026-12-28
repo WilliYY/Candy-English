@@ -1,5 +1,27 @@
 # Catty no WhatsApp — especificação da primeira versão
 
+## Reconexão da sessão existente
+
+O serviço `catty-evolution` usa a imagem 2.3.0 fixada por digest. O parâmetro
+`CONFIG_SESSION_PHONE_VERSION` fica vazio para o Baileys consultar a versão
+atual do WhatsApp Web ao abrir uma conexão. O valor fixo anterior ficou
+desatualizado. Em 28/12/2026, reiniciar o socket com a versão antiga manteve
+`connecting`. Recriar somente o conector com detecção automática restabeleceu
+`open` e o acesso ao grupo previamente autorizado, sem novo pareamento.
+O erro genérico dos envios anteriores não permite atribuir uma causa única
+a cada falha.
+
+Para diagnosticar, diferenciar o estado ao vivo da Evolution do registro
+persistido e do heartbeat do worker. Um banco com estado `open` ou worker
+saudável não comprova conexão. Se o aplicativo do telefone removeu o vínculo,
+pedir novo pareamento ao responsável. Evitar tentativas em sequência.
+Para aplicar uma correção de configuração com a sessão preservada, conferir
+o projeto, o volume, a rede e a imagem e usar
+`docker compose up -d --no-deps --no-build --pull never catty-evolution`.
+Não apagar volumes nem executar logout. Confirmar o estado ao vivo e o
+identificador autorizado do grupo sem enviar mensagem. Preservar as pausas,
+o agendamento e a proteção contra reenvio.
+
 ## Medição de IA
 
 As respostas privadas da OpenAI lidas pelo serviço geram um evento `[catty-usage]` no canal `whatsapp` com modelo e contagens de tokens, inclusive quando o texto for recusado pela validação. O evento não contém conversa, contato ou identificação de usuário. As permissões e pausas continuam independentes do chat no AVA. Consulte `docs/catty-comportamento.md` para os limites dessa medição.

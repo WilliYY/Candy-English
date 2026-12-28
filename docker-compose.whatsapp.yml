@@ -60,7 +60,9 @@ services:
       CACHE_LOCAL_ENABLED: "true"
       CONFIG_SESSION_PHONE_CLIENT: Candy English
       CONFIG_SESSION_PHONE_NAME: Chrome
-      CONFIG_SESSION_PHONE_VERSION: 2.3000.1043857760
+      # Let Baileys discover the current WhatsApp Web version on connection.
+      # Pin the Evolution image above, not the expiring web client version.
+      CONFIG_SESSION_PHONE_VERSION: ""
       WEBHOOK_GLOBAL_ENABLED: "false"
       WEBHOOK_REQUEST_TIMEOUT_MS: "10000"
       WEBHOOK_RETRY_MAX_ATTEMPTS: "3"

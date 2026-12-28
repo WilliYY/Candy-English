@@ -6,6 +6,14 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
 const script = resolve("scripts/configure-catty-whatsapp.mjs");
+test("conector mantém a descoberta da versão Web e preserva o volume de sessão", () => {
+  const overlay = readFileSync(resolve("docker-compose.whatsapp.yml"), "utf8");
+  const connector = overlay.split(/^  catty-evolution:\s*$/m)[1]?.split(/^  catty-evolution-db:/m)[0];
+  assert.ok(connector);
+  assert.match(connector, /^\s*CONFIG_SESSION_PHONE_VERSION:\s*""\s*$/m);
+  assert.match(connector, /catty-evolution-instances:\/evolution\/instances\b/);
+  assert.match(connector, /logging:\s*\{driver:\s*none\}/);
+});
 function fixture(fn: (dir: string) => void) {
   const dir = mkdtempSync(join(tmpdir(), "catty-config-test-"));
   try { fn(dir); } finally { assert.ok(basename(dir).startsWith("catty-config-test-")); rmSync(dir, { recursive: true, force: true }); }
