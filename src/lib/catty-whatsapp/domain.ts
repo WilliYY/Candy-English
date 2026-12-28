@@ -49,7 +49,7 @@ export function extractIncoming(body: unknown, instance: string, now = new Date(
     eventKey: createHash("sha256").update(`${instance}:${key.id}`).digest("hex") };
 }
 
-export async function readBoundedJson(request: Request, maxBytes = 32_768): Promise<unknown> {
+export async function readBoundedJson(request: Request | Response, maxBytes = 32_768): Promise<unknown> {
   if (Number(request.headers.get("content-length")) > maxBytes) throw new Error("BODY_TOO_LARGE");
   const reader = request.body?.getReader();
   if (!reader) throw new Error("EMPTY_BODY");

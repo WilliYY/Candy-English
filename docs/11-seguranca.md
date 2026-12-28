@@ -1,5 +1,9 @@
 # Seguranca e defesa em camadas
 
+## Proteções do chat da Catty
+
+O AVA valida sessão, restringe solicitações de outros sites, limita a leitura do JSON a 32 KiB e bloqueia padrões comuns de contatos e segredos. São filtros preventivos e podem não reconhecer todos os dados sensíveis. O modelo não recebe a data de nascimento nem o nome de cadastro como campo de perfil. Cotas e teste de concorrência em `docs/catty-comportamento.md`.
+
 ## Dependências transitivas do site — 23/12/2026
 
 O lockfile atualiza `cross-spawn` para 7.1.2, `minimatch` para 11.0.22 e as

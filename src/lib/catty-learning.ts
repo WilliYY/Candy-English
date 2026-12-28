@@ -36,7 +36,7 @@ type CattyLearningAutoSuggestionInput = {
   message: string;
   plan: CattyResponsePlan;
   reply: string;
-  source: "fallback" | "gemini" | "openai";
+  source: "fallback" | "openai";
   userId: string;
 };
 

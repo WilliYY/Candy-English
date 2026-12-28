@@ -5,7 +5,6 @@ import {
   buildFallbackCattyReply,
   hasDisallowedCattyText,
   sanitizeCattyReply,
-  shouldUseOpenAiForCatty,
   type CattyIntent,
   type CattyMessage,
   type CattyPageContext,
@@ -111,7 +110,6 @@ function assertPromptContext(input: string, id: string) {
     "Intencao tecnica",
     "Regra de personalidade da Catty",
     "Regra de uso do nome",
-    "Regra de roteamento interno",
     "Regra bilingue de pratica",
     "Regra de homework",
     "Regra de escopo",
@@ -462,7 +460,7 @@ function assertAdvancedWordMeaningCommand() {
         ) &&
         prompt.includes("Quantidade maxima permitida: 15 palavras") &&
         prompt.includes("Nao substitua a definicao por traducao direta"),
-      `${testCase.message}: prompt de Gemini/OpenAI nao recebeu regra avancada.`,
+      `${testCase.message}: prompt de OpenAI nao recebeu regra avancada.`,
     );
   }
 
@@ -653,7 +651,6 @@ function buildRouteLikeFallbackTurn(input: {
 
 type ScenarioFallbackChecklistCase = {
   context?: CattyPageContext;
-  expectedAiSource: "gemini" | "openai";
   expectedIntent: CattyIntent;
   fallbackMustInclude: string[];
   history?: CattyMessage[];
@@ -818,7 +815,6 @@ function main() {
       example.userMessage,
       example.context,
     );
-    const usesOpenAi = shouldUseOpenAiForCatty(example.userMessage);
     const promptInput = buildCattyInput(
       example.userMessage,
       [],
@@ -840,14 +836,8 @@ function main() {
       `${example.id}: fallback direto diverge do plano de resposta.`,
     );
     assertCondition(
-      usesOpenAi === Boolean(example.expectsOpenAi),
-      `${example.id}: gatilho OpenAI esperado ${Boolean(
-        example.expectsOpenAi,
-      )}, recebeu ${usesOpenAi}.`,
-    );
-    assertCondition(
-      Boolean(example.expectsOpenAi) === /\bcatty\b/i.test(example.userMessage),
-      `${example.id}: regra OpenAI deve depender apenas de chamar Catty.`,
+      !promptInput.includes("Regra de roteamento interno"),
+      `${example.id}: prompt de aula não deve definir provedor de IA.`,
     );
     assertCondition(
       !hasDisallowedCattyText(fallbackReply),
@@ -1108,7 +1098,6 @@ function main() {
 
   const scenarioFallbackChecklist: ScenarioFallbackChecklistCase[] = [
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["What else do you like"],
       id: "scenario-like-chocolate",
@@ -1117,7 +1106,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "openai",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I like chocolate", "erro esta em likes"],
       id: "scenario-openai-correction",
@@ -1126,7 +1114,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I like chocolate", "erro esta em likes"],
       id: "scenario-i-likes",
@@ -1135,7 +1122,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["She likes pizza", "erro esta em like"],
       id: "scenario-she-like",
@@ -1144,7 +1130,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I am 10 years old", "erro esta em have"],
       id: "scenario-age",
@@ -1153,7 +1138,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I went to school yesterday", "erro esta em go"],
       id: "scenario-yesterday",
@@ -1162,7 +1146,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["I like red cars", "blue cars"],
       id: "scenario-red-cars-isolated",
@@ -1171,7 +1154,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["I like red cars", "blue cars"],
       history: [
@@ -1187,7 +1169,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "confusing_question",
       fallbackMustInclude: ["pergunta", "correcao", "dica"],
       id: "scenario-nao-entendi",
@@ -1196,7 +1177,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["frase que voce quer corrigir", "onde esta o erro"],
       id: "scenario-corrige",
@@ -1206,7 +1186,6 @@ function main() {
     },
     {
       context: { area: "student" as const, task: "homeworks" },
-      expectedAiSource: "gemini",
       expectedIntent: "ready_answer_request",
       fallbackMustInclude: ["resposta pronta", "me manda o enunciado"],
       id: "scenario-ready-answer",
@@ -1215,7 +1194,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "out_of_scope",
       fallbackMustInclude: ["I make a salad", "ingredients"],
       id: "scenario-salad",
@@ -1224,7 +1202,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["My favorite animal is a capybara", "animal sentence"],
       id: "scenario-capybara-memory",
@@ -1234,7 +1211,6 @@ function main() {
       usesMemoryOrArtifact: true,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["Does she like cats", "does"],
       id: "scenario-do-she",
@@ -1243,7 +1219,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I was happy", "was"],
       id: "scenario-was-were",
@@ -1252,7 +1227,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["There are two cats", "erro esta em is"],
       id: "scenario-there-are",
@@ -1261,7 +1235,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "confusing_question",
       fallbackMustInclude: ["I would like a juice", "What would you like"],
       id: "scenario-would-like",
@@ -1270,7 +1243,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "confusing_question",
       fallbackMustInclude: ["I bought shoes", "bought"],
       id: "scenario-shopping-buyed",
@@ -1280,7 +1252,6 @@ function main() {
     },
     {
       context: { area: "teacher" as const, task: "resumo" },
-      expectedAiSource: "openai",
       expectedIntent: "teacher_feedback",
       fallbackMustInclude: ["feedback bruto", "Candy"],
       id: "scenario-teacher-feedback",
@@ -1291,7 +1262,6 @@ function main() {
     },
     {
       context: { area: "student" as const, task: "candy-xp" },
-      expectedAiSource: "gemini",
       expectedIntent: "candy_xp",
       fallbackMustInclude: ["Candy XP", "missao"],
       id: "scenario-candy-xp",
@@ -1314,7 +1284,6 @@ function main() {
       sessionContext: example.sessionContext,
       userMemoryContext: example.userMemoryContext,
     });
-    const usesOpenAi = shouldUseOpenAiForCatty(example.message);
 
     assertConversationalReply(result.reply, example.id);
     assertCondition(
@@ -1322,16 +1291,12 @@ function main() {
       `${example.id}: intencao ${result.plan.intent} diferente de ${example.expectedIntent}.`,
     );
     assertCondition(
-      usesOpenAi === (example.expectedAiSource === "openai"),
-      `${example.id}: roteamento IA esperado ${example.expectedAiSource}, recebeu ${usesOpenAi ? "openai" : "gemini"}.`,
-    );
-    assertCondition(
       Boolean(result.scenarioFallbackReply) === example.scenarioFallback,
       `${example.id}: fallback por cenario esperado ${example.scenarioFallback}.`,
     );
     assertCondition(
       result.prompt.includes("Cenarios de repertorio da Catty"),
-      `${example.id}: prompt nao incluiu bloco de cenarios para Gemini/OpenAI.`,
+      `${example.id}: prompt nao incluiu bloco de cenarios para OpenAI.`,
     );
     assertCondition(
       !hasDisallowedCattyText(result.reply),
@@ -1356,7 +1321,6 @@ function main() {
 
   const interactiveFallbackCases: ScenarioFallbackChecklistCase[] = [
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["What food do you like"],
       id: "interactive-question-pt",
@@ -1365,7 +1329,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["What do you like to do on weekends"],
       id: "interactive-question-en",
@@ -1374,7 +1337,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["What did you do yesterday"],
       id: "interactive-question-simple-past",
@@ -1383,7 +1345,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "openai",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["What do you like to do on weekends"],
       id: "interactive-question-openai",
@@ -1392,7 +1353,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["What else do you like"],
       id: "interactive-correct-like",
@@ -1401,7 +1361,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I like chocolate", "erro esta em likes", "What else"],
       id: "interactive-i-likes",
@@ -1410,7 +1369,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["She likes pizza", "erro esta em like", "Does she"],
       id: "interactive-she-like",
@@ -1419,7 +1377,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I am 12 years old", "erro esta em have", "say it again"],
       id: "interactive-age",
@@ -1428,7 +1385,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I went to school yesterday", "erro esta em go", "at school"],
       id: "interactive-yesterday",
@@ -1437,7 +1393,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I went to school", "erro esta em in", "What did you do there"],
       id: "interactive-went-in",
@@ -1446,7 +1401,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["Does she like cats", "erro esta em do"],
       id: "interactive-do-she",
@@ -1455,7 +1409,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["Do you like pizza", "erro esta em does"],
       id: "interactive-does-you",
@@ -1464,7 +1417,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I like pizza", "erro esta em am like"],
       id: "interactive-am-like",
@@ -1473,7 +1425,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["I like cars", "erro esta em car"],
       id: "interactive-like-car",
@@ -1482,7 +1433,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["My favorite animal is a capybara", "erro esta em capybara"],
       id: "interactive-capybara-memory",
@@ -1492,7 +1442,6 @@ function main() {
       usesMemoryOrArtifact: true,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["I like chocolate", "pizza"],
       id: "interactive-fragment-chocolate",
@@ -1501,7 +1450,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["I like red cars", "blue cars"],
       id: "interactive-fragment-red-cars",
@@ -1510,7 +1458,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "confusing_question",
       fallbackMustInclude: ["pergunta", "correcao", "dica"],
       id: "interactive-nao-entendi",
@@ -1519,7 +1466,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "correct_sentence",
       fallbackMustInclude: ["frase que voce quer corrigir", "onde esta o erro"],
       id: "interactive-corrige-empty",
@@ -1528,7 +1474,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["I like blue cars", "red cars"],
       history: [
@@ -1558,7 +1503,6 @@ function main() {
       sessionContext: example.sessionContext,
       userMemoryContext: example.userMemoryContext,
     });
-    const usesOpenAi = shouldUseOpenAiForCatty(example.message);
 
     assertConversationalReply(result.reply, example.id);
     assertCondition(
@@ -1566,16 +1510,12 @@ function main() {
       `${example.id}: intencao ${result.plan.intent} diferente de ${example.expectedIntent}.`,
     );
     assertCondition(
-      usesOpenAi === (example.expectedAiSource === "openai"),
-      `${example.id}: roteamento IA esperado ${example.expectedAiSource}, recebeu ${usesOpenAi ? "openai" : "gemini"}.`,
-    );
-    assertCondition(
       Boolean(result.scenarioFallbackReply) === example.scenarioFallback,
       `${example.id}: fallback por cenario esperado ${example.scenarioFallback}.`,
     );
     assertCondition(
       result.prompt.includes("Pergunta pedida pelo aluno"),
-      `${example.id}: prompt nao incluiu bloco de pergunta pedida para Gemini/OpenAI.`,
+      `${example.id}: prompt nao incluiu bloco de pergunta pedida para OpenAI.`,
     );
 
     for (const expected of example.fallbackMustInclude) {
@@ -1595,7 +1535,6 @@ function main() {
 
   const followUpShortAnswerCases: ScenarioFallbackChecklistCase[] = [
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Yes, I do", "What other food do you like"],
       history: [
@@ -1610,7 +1549,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["You can say: Yes, I do", "What color cars do you like"],
       history: [
@@ -1625,7 +1563,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Para Are you... usamos: Yes, I am", "Why are you happy"],
       history: [
@@ -1640,7 +1577,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Para Can you... usamos: Yes, I can", "What else can you do"],
       history: [
@@ -1655,7 +1591,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Para Did you... usamos: Yes, I did", "What did you do there"],
       history: [
@@ -1670,7 +1605,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["I like pizza", "What drink do you like"],
       history: [
@@ -1685,7 +1619,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["I like red cars", "Can you try with blue cars"],
       history: [
@@ -1700,7 +1633,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["No, I don't", "What other food do you like"],
       history: [
@@ -1715,7 +1647,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["You can say: No, I don't", "What other food do you like"],
       history: [
@@ -1730,7 +1661,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["No, I'm not", "Why are you happy"],
       history: [
@@ -1745,7 +1675,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Yes, she does", "What else does she like"],
       history: [
@@ -1760,7 +1689,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["No, she doesn't", "What else does she like"],
       history: [
@@ -1775,7 +1703,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Para Can you... usamos: Yes, I can", "What else can you do"],
       history: [
@@ -1790,7 +1717,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Para Did you... usamos: No, I didn't", "What did you do there"],
       history: [
@@ -1805,7 +1731,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Para Will you... usamos: Yes, I will", "What will you do tomorrow"],
       history: [
@@ -1820,7 +1745,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["I like chocolate too", "What other food do you like"],
       history: [
@@ -1835,7 +1759,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Sometimes", "What other food do you like"],
       history: [
@@ -1850,7 +1773,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["A little", "What other food do you like"],
       history: [
@@ -1865,7 +1787,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Very much", "What other food do you like"],
       history: [
@@ -1880,7 +1801,6 @@ function main() {
       usesMemoryOrArtifact: false,
     },
     {
-      expectedAiSource: "gemini",
       expectedIntent: "practice_english",
       fallbackMustInclude: ["Because it is good", "Can you say one more reason"],
       history: [
@@ -1909,16 +1829,11 @@ function main() {
       sessionContext: example.sessionContext,
       userMemoryContext: example.userMemoryContext,
     });
-    const usesOpenAi = shouldUseOpenAiForCatty(example.message);
 
     assertConversationalReply(result.reply, example.id);
     assertCondition(
       result.plan.intent === example.expectedIntent,
       `${example.id}: intencao ${result.plan.intent} diferente de ${example.expectedIntent}.`,
-    );
-    assertCondition(
-      usesOpenAi === (example.expectedAiSource === "openai"),
-      `${example.id}: roteamento IA esperado ${example.expectedAiSource}, recebeu ${usesOpenAi ? "openai" : "gemini"}.`,
     );
     assertCondition(
       Boolean(result.scenarioFallbackReply) === example.scenarioFallback,

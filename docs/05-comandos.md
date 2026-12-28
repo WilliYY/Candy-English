@@ -199,7 +199,7 @@ docker compose --profile tools run --rm audit-server-smoke npm run audit:avatar-
 - `verify:*` roda smokes via Docker Compose.
 - `audit-server-smoke` depende do app healthy.
 - `audit:candy-xp-visibility` valida que atividade Candy XP publicada para todos aparece para qualquer student e atividade individual aparece so para o aluno atribuido.
-- `audit:catty-behavior` valida exemplos internos da Catty sem chamar Gemini nem OpenAI.
+- `audit:catty-behavior` valida exemplos internos da Catty sem chamar APIs externas. A simulação isolada de WhatsApp também testa reservas simultâneas de cota da Catty sem enviar mensagens.
 - Docker usa perfil `tools` para comandos sob demanda.
 - `app-storage` e compartilhado para validar avatar/contratos.
 

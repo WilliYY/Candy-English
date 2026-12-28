@@ -8,7 +8,6 @@ import {
   type CattySessionContext,
   hasDisallowedCattyText,
   sanitizeCattyReply,
-  shouldUseOpenAiForCatty,
 } from "@/lib/catty";
 import {
   CATTY_AUTH_REQUIRED_REPLY,
@@ -29,6 +28,15 @@ import {
 import { pickCattyScenarioFallbackReply } from "@/lib/catty-scenarios";
 import { CATTY_STUDY_HISTORY_LIMIT } from "@/lib/catty-study";
 import { recordCattyUsage } from "@/lib/catty-usage";
+import { readBoundedJson } from "@/lib/catty-whatsapp/domain";
+import {
+  CATTY_CHAT_LIMITS,
+  CATTY_PRIVATE_NOTICE,
+  canUseCattyGpt,
+  containsPrivateCattyData,
+  needsLocalCattyReply,
+  reserveCattyQuota,
+} from "@/lib/catty-guard";
 import {
   applyCattyUserMemoryToFallbackReply,
   getCattyUserMemoryContext,
@@ -100,9 +108,16 @@ const CATTY_SYSTEM_PROMPT = [
 ].join("\n");
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 20;
+const RATE_LIMIT_MAX_REQUESTS = CATTY_CHAT_LIMITS.requestsPerMinute;
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
-type CattyAiSource = "gemini" | "openai";
+const pendingGpt = new Set<string>();
+
+function tooManyRequests() {
+  return NextResponse.json(
+    { ok: false, source: "rate-limit", reply: "Pausa rápida! Aguarde um minuto para continuar a conversa." },
+    { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } },
+  );
+}
 
 function isRateLimited(key: string) {
   const now = Date.now();
@@ -173,64 +188,12 @@ function extractOpenAiResponseText(payload: unknown) {
   return "";
 }
 
-function extractGeminiResponseText(payload: unknown) {
-  if (typeof payload !== "object" || payload === null) {
-    return "";
-  }
-
-  const candidates = (payload as { candidates?: unknown }).candidates;
-
-  if (!Array.isArray(candidates)) {
-    return "";
-  }
-
-  for (const candidate of candidates) {
-    const content =
-      typeof candidate === "object" && candidate !== null
-        ? (candidate as { content?: unknown }).content
-        : null;
-    const parts =
-      typeof content === "object" && content !== null
-        ? (content as { parts?: unknown }).parts
-        : null;
-
-    if (!Array.isArray(parts)) {
-      continue;
-    }
-
-    const text = parts
-      .map((part) =>
-        typeof part === "object" &&
-        part !== null &&
-        "text" in part &&
-        typeof (part as { text?: unknown }).text === "string"
-          ? (part as { text: string }).text
-          : "",
-      )
-      .filter(Boolean)
-      .join(" ");
-
-    if (text) {
-      return text;
-    }
-  }
-
-  return "";
-}
-
-function buildGeminiUrl(model: string) {
-  const normalizedModel = model.replace(/^models\//, "");
-
-  return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    normalizedModel,
-  )}:generateContent`;
-}
-
 function cleanAiReply(text: string, plan: CattyResponsePlan) {
   const reply = sanitizeCattyReply(text);
 
   if (
     !reply ||
+    containsPrivateCattyData(reply) ||
     hasDisallowedCattyText(reply) ||
     hasTooManyCattyCatchphrases(reply) ||
     isLikelyIncompleteReply(reply) ||
@@ -387,17 +350,25 @@ function isLikelyIncompleteReply(reply: string) {
   );
 }
 
-async function requestOpenAiCattyReply(input: string, plan: CattyResponsePlan) {
+// Each outgoing attempt is charged to the shared quota, even on a provider error.
+export async function requestCattyGpt(
+  userId: string,
+  plan: CattyResponsePlan,
+  eligible: boolean,
+  createInput: () => string,
+  reserve = reserveCattyQuota,
+  request: typeof fetch = fetch,
+) {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
-
-  if (!apiKey) {
-    return null;
-  }
-
+  if (!apiKey || !eligible || needsLocalCattyReply(plan) || pendingGpt.has(userId)) return null;
   const model = process.env.OPENAI_CATTY_MODEL?.trim() || "gpt-5.4-nano";
+  const input = createInput();
+  if (Buffer.byteLength(input) > CATTY_CHAT_LIMITS.promptBytes || containsPrivateCattyData(input)) return null;
 
+  pendingGpt.add(userId);
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    if (!await reserve(userId, "gpt")) return null;
+    const response = await request("https://api.openai.com/v1/responses", {
       body: JSON.stringify({
         input,
         instructions: CATTY_SYSTEM_PROMPT,
@@ -410,98 +381,24 @@ async function requestOpenAiCattyReply(input: string, plan: CattyResponsePlan) {
         "Content-Type": "application/json",
       },
       method: "POST",
+      cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(12_000),
     });
-
     if (!response.ok) {
+      await response.body?.cancel();
       console.warn(`Catty OpenAI fallback: status ${response.status}`);
-
       return null;
     }
-
-    const data = (await response.json()) as unknown;
+    const data = await readBoundedJson(response, 64_000);
     recordCattyUsage("openai", model, data);
     const reply = cleanAiReply(extractOpenAiResponseText(data), plan);
-
     return reply ? { reply, source: "openai" as const } : null;
   } catch {
     return null;
+  } finally {
+    pendingGpt.delete(userId);
   }
-}
-
-async function requestGeminiCattyReply(input: string, plan: CattyResponsePlan) {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-
-  if (!apiKey) {
-    return null;
-  }
-
-  const model = process.env.GEMINI_CATTY_MODEL?.trim() || "gemini-3.5-flash";
-
-  try {
-    const response = await fetch(buildGeminiUrl(model), {
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: input,
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          maxOutputTokens: 512,
-        },
-        system_instruction: {
-          parts: [
-            {
-              text: CATTY_SYSTEM_PROMPT,
-            },
-          ],
-        },
-      }),
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      method: "POST",
-      signal: AbortSignal.timeout(12_000),
-    });
-
-    if (!response.ok) {
-      console.warn(`Catty Gemini fallback: status ${response.status}`);
-
-      return null;
-    }
-
-    const data = (await response.json()) as unknown;
-    recordCattyUsage("gemini", model, data);
-    const reply = cleanAiReply(extractGeminiResponseText(data), plan);
-
-    return reply ? { reply, source: "gemini" as const } : null;
-  } catch {
-    return null;
-  }
-}
-
-async function requestCattyAiReply(
-  input: string,
-  plan: CattyResponsePlan,
-  sources: CattyAiSource[],
-) {
-  for (const source of sources) {
-    const result =
-      source === "openai"
-        ? await requestOpenAiCattyReply(input, plan)
-        : await requestGeminiCattyReply(input, plan);
-
-    if (result) {
-      return result;
-    }
-  }
-
-  return null;
 }
 
 function removeCurrentMessageFromClientHistory(
@@ -518,20 +415,6 @@ function removeCurrentMessageFromClientHistory(
   }
 
   return history;
-}
-
-function toStoredReplySource(
-  source: CattyAiSource | "fallback",
-): CattyStoredReplySource {
-  if (source === "openai") {
-    return "OPENAI";
-  }
-
-  if (source === "gemini") {
-    return "GEMINI";
-  }
-
-  return "FALLBACK";
 }
 
 function getFirstNameFromName(name?: string | null) {
@@ -558,16 +441,16 @@ function getFirstNameFromEmail(email?: string | null) {
 async function getCattySessionContext(input: {
   email?: string | null;
   name?: string | null;
-  role: CattySessionContext["role"];
+  role: Role;
   userId: string;
-}): Promise<CattySessionContext> {
+}) {
   const context: CattySessionContext = {
     firstName: getFirstNameFromName(input.name) || getFirstNameFromEmail(input.email),
     role: input.role,
   };
 
   if (input.role !== "STUDENT") {
-    return context;
+    return { context, eligible: canUseCattyGpt(input.role) };
   }
 
   try {
@@ -575,6 +458,7 @@ async function getCattySessionContext(input: {
     const profile = await prisma.studentProfile.findUnique({
       select: {
         level: true,
+        birthDate: true,
       },
       where: {
         userId: input.userId,
@@ -584,11 +468,12 @@ async function getCattySessionContext(input: {
     if (profile?.level) {
       context.studentLevel = profile.level;
     }
+    return { context, eligible: canUseCattyGpt(input.role, profile?.birthDate) };
   } catch {
     console.warn("Catty student level context failed.");
   }
 
-  return context;
+  return { context, eligible: false };
 }
 
 async function getHistoryForCatty(input: {
@@ -689,7 +574,7 @@ async function maybeCreateCattyLearningAutoSuggestionSafely(input: {
   message: string;
   plan: CattyResponsePlan;
   reply: string;
-  source: "fallback" | "gemini" | "openai";
+  source: "fallback" | "openai";
   userId: string;
 }) {
   try {
@@ -779,11 +664,18 @@ export async function handleCattyChatRequest(
     );
   }
 
-  let payload: unknown;
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    return NextResponse.json({ ok: false, source: "unauthorized", reply: "Origem não permitida." }, { status: 403 });
+  }
+  if (isRateLimited(user.id)) return tooManyRequests();
 
+  let payload: unknown;
   try {
-    payload = await request.json();
-  } catch {
+    payload = await readBoundedJson(request, CATTY_CHAT_LIMITS.bodyBytes);
+  } catch (error) {
+    if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
+      return NextResponse.json({ ok: false, reply: "Mensagem muito grande.", source: "fallback" }, { status: 413 });
+    }
     return NextResponse.json(
       {
         ok: false,
@@ -811,26 +703,26 @@ export async function handleCattyChatRequest(
 
   const { context, history, message } = parsed.data;
 
-  if (isRateLimited(user.id)) {
-    return NextResponse.json(
-      {
-        ok: false,
-        reply:
-          "Pss pss, pausa pequenininha: recebi muitas mensagens seguidas. Respira, pega agua e me chama de novo em instantes.",
-        source: "rate-limit",
-      },
-      { status: 429 },
-    );
+  if (containsPrivateCattyData(message) || containsPrivateCattyData(context?.task ?? "")) {
+    return NextResponse.json({ ok: true, reply: CATTY_PRIVATE_NOTICE, source: "fallback" });
+  }
+  let quotaAvailable = true;
+  try {
+    if (!await reserveCattyQuota(user.id, "message")) return tooManyRequests();
+  } catch {
+    // Keep local tutoring available during an outage, never bypass paid quotas.
+    quotaAvailable = false;
   }
 
-  const studyHistory = await getHistoryForCatty({
+  const previous = await getHistoryForCatty({
     clientHistory: history,
     context,
     message,
     userId: user.id,
   });
+  const studyHistory = previous.filter((entry) => !containsPrivateCattyData(entry.text));
   const cattyHistory = studyHistory.slice(-CATTY_AI_CONTEXT_LIMIT);
-  const sessionContext = await getCattySessionContext({
+  const { context: sessionContext, eligible } = await getCattySessionContext({
     email: user.email,
     name: user.name,
     role: user.role,
@@ -880,22 +772,18 @@ export async function handleCattyChatRequest(
       (scenarioFallbackReply ? sanitizeCattyReply(scenarioFallbackReply) : null) ??
       responsePlan.fallbackReply,
   });
-  const input = buildCattyInput(
-    message,
-    cattyHistory,
-    context,
-    responsePlan,
-    sessionContext,
-    learningContext,
-    userMemoryContext,
-    userArtifactContext,
+  const aiReply = await requestCattyGpt(user.id, responsePlan, quotaAvailable && eligible, () =>
+    buildCattyInput(
+      message,
+      cattyHistory,
+      context,
+      responsePlan,
+      { role: sessionContext.role, studentLevel: sessionContext.studentLevel },
+      learningContext,
+      userMemoryContext,
+      userArtifactContext,
+    ),
   );
-  const sources: CattyAiSource[] = shouldUseOpenAiForCatty(message)
-    ? ["openai", "gemini"]
-    : ["gemini"];
-  const aiReply = responsePlan.localStudy
-    ? null
-    : await requestCattyAiReply(input, responsePlan, sources);
 
   if (!aiReply) {
     const persistedExchange = await persistCattyExchangeSafely({
@@ -942,7 +830,7 @@ export async function handleCattyChatRequest(
   const persistedExchange = await persistCattyExchangeSafely({
     cattyReply: aiReplyWithArtifact,
     context,
-    source: toStoredReplySource(aiReply.source),
+    source: "OPENAI",
     userId: user.id,
     userMessage: message,
   });

@@ -25,7 +25,7 @@ Camadas principais:
 - `src/app/ava/vendas/`: pagina e server actions do PDV interno.
 - `src/app/ava/ponto/`: pagina, server actions e rota protegida do espelho PDF do ponto.
 - `src/app/api/`: Auth.js e healthcheck.
-- `src/app/api/catty/chat/route.ts`: endpoint server-side da Catty protegido por `auth()`, com Gemini padrao, OpenAI acionado por chamada nominal e fallback local apenas para usuario autorizado.
+- `src/lib/catty-chat-handler.ts` atende as duas rotas de chat autenticadas. `src/lib/catty-guard.ts` controla elegibilidade, dados sensíveis e cotas compartilhadas em `CattyQuota`.
 - `src/app/api/site-visits/route.ts`: endpoint publico leve para ler/incrementar o contador agregado de visitas do site institucional.
 - `src/components/site/`: header, footer, home, paginas institucionais, Catty e WhatsApp.
 - `src/components/ava/`: paineis e formularios do AVA.
@@ -37,7 +37,7 @@ Camadas principais:
 - `src/lib/live-class.ts`: dominio Jitsi configuravel e flag de manutencao temporaria da aula ao vivo.
 - `src/lib/catty-personality.ts`: identidade viva da Catty, bordoes, baloes, frases por situacao, regras de uso de emoji/bordao e guias de personalidade/escopo.
 - `src/lib/catty.ts`: deteccao leve de intencao, plano de resposta com historico recente, fallback local, sanitizacao e montagem do contexto leve de tela da Catty.
-- `src/lib/catty-learning.ts`: busca ate 3 memorias aprovadas do Catty Learning Center por intencao/tags/texto, formata contexto para Gemini/OpenAI, escolhe fallback aprendido apenas quando seguro e cria auto-sugestoes pendentes quando houver lacuna de resposta.
+- `src/lib/catty-learning.ts`: busca ate 3 memorias aprovadas do Catty Learning Center por intencao/tags/texto, formata contexto para OpenAI, escolhe fallback aprendido apenas quando seguro e cria auto-sugestoes pendentes quando houver lacuna de resposta.
 - `src/lib/catty-user-memory.ts`: memoria pessoal da Catty por usuario logado, com deteccao conservadora de gostos/preferencias explicitas, permissao por dono/admin/teacher vinculada, bloqueio de dados sensiveis e formato curto para o prompt.
 - `src/lib/catty-memory-management.ts`: dados server-side para a tela de gestao de memorias da Catty, com filtros por permissao, alertas de contexto pesado, contradicao, dado sensivel e itens antigos.
 - `src/lib/catty-history.ts`: persistencia de historico da Catty por usuario e contexto de tela, com retencao longa no banco e contexto curto para IA.
@@ -80,7 +80,7 @@ Servicos Docker:
 - Homework e aula interativa usam arquivo protegido e permissao por dado entre admin, teacher dona da aula e aluno dono.
 - Catty permanece nos paineis logados; WhatsApp nao aparece nos paineis logados.
 - Catty pode aparecer fora do AVA como chamada visual, mas a conversa real e `/api/catty/chat` exigem sessao ativa e role valida.
-- Catty so envia para Gemini/OpenAI a conversa digitada no widget por usuario autorizado, historico recente limitado ao prompt, contexto leve de rota/tarefa e contexto seguro derivado no servidor, como role, primeiro nome seguro e nivel do aluno quando existir, sem email, id, senha, banco, contrato, pagamento ou informacoes internas do AVA.
+- Catty so envia para OpenAI a conversa digitada no widget por usuario autorizado, historico recente limitado ao prompt, contexto leve de rota/tarefa e contexto seguro derivado no servidor, como role e nivel do aluno quando existir, sem email, id, senha, banco, contrato, pagamento ou informacoes internas do AVA.
 - Catty Learning Center aceita sugestoes de `ADMIN` e `TEACHER`, mas apenas `ADMIN` aprova memoria global usada pela Catty; dados sensiveis nao devem ser salvos como aprendizado.
 - Auto-sugestoes da Catty entram como `CattyLearningFeedback.PATTERN_SUGGESTION` pendente quando a rota usa fallback sem memoria relevante, recebe pergunta confusa/fora do trilho sem memoria aprovada ou acumula feedbacks negativos; elas nunca entram no prompt antes da aprovacao humana.
 - Memoria pessoal da Catty fica separada por `User.id` em `CattyUserMemory`; somente itens `ACTIVE` do proprio usuario entram no prompt, ranqueados por relevancia e limitados a um contexto curto para personalizacao leve de exemplo, incentivo ou estilo. Mensagens que contradizem memoria antiga marcam o item como `FLAGGED` para revisao.
@@ -114,14 +114,14 @@ Servicos Docker:
 - A renderizacao de PDF interativo usa `pdfjs-dist` fixado em versao corrigida e deve permanecer coberta por typecheck/build ao atualizar, porque a API de viewport e ciclo de vida pode mudar entre majors.
 - Aula ao vivo esta pausada por manutencao temporaria; quando reativada, Jitsi Meet e usado para aula ao vivo embutida quando nao ha link externo.
 - O dominio Jitsi e configuravel por `NEXT_PUBLIC_LIVE_CLASS_JITSI_DOMAIN`; `meet.jit.si` fica como fallback/local, mas producao deve migrar para Jitsi dedicado/JaaS para evitar login externo e limite de embed publico.
-- Catty chama `auth()` em `/api/catty/chat` e so responde para sessoes com `ADMIN`, `TEACHER` ou `STUDENT`; sem sessao valida, retorna 401 amigavel sem acionar Gemini, OpenAI ou fallback.
-- Catty usa Gemini como provedor padrao quando `GEMINI_API_KEY` esta configurada, com `GEMINI_CATTY_MODEL` opcional; se a mensagem chamar Catty pelo nome, tenta OpenAI Responses API com `OPENAI_API_KEY` e `OPENAI_CATTY_MODEL`, caindo para Gemini/fallback autorizado quando a chave ou chamada falhar.
+- Catty chama `auth()` em `/api/catty/chat` e so responde para sessoes com `ADMIN`, `TEACHER` ou `STUDENT`; sem sessao valida, retorna 401 amigavel sem acionar OpenAI ou fallback.
+- A Catty atende apenas usuários autenticados. As conversas usam o motor próprio ou a OpenAI, sem depender de chamar a Catty pelo nome. O Gemini continua separado para o OCR de Listening pela equipe.
 - Catty usa o contexto de `area`, `task`, role, primeiro nome seguro e nivel do aluno apenas para ajustar atalhos, historico recente, dificuldade do exemplo e tom da resposta, por exemplo homework, Candy XP, aulas, mensagens, teacher ou admin; o nome pode aparecer naturalmente em respostas seguras, mas nao em tema sensivel como senha, contrato, pagamento, documento, chave, token ou credencial.
 - Catty Learning Center fica em `/ava/admin?task=catty-learning` e `/ava/teacher?task=catty-learning`; itens nascem `PENDING`, teachers apenas sugerem e Admin pode aprovar, recusar, arquivar ou devolver para pendente.
 - Feedbacks do widget entram em `CattyLearningFeedback`; Admin pode editar e aprovar como `CattyLearningItem.APPROVED`, enquanto Teacher pode transformar feedback visivel em sugestao pendente.
 - Somente itens `CattyLearningItem.status=APPROVED` entram no contexto da Catty; a rota pontua candidatos por intencao, categoria, tags e termos da mensagem, envia no maximo 3 itens relevantes por resposta e nao salva conversa inteira como conhecimento.
 - Somente `CattyUserMemory.status=ACTIVE` do `session.user.id` entra como memoria pessoal; a rota tambem pode detectar preferencias explicitas do texto do proprio usuario, como animal/tema favorito, dificuldade ou estilo de explicacao, e salva apenas resumo curto se passar pelo filtro de dados sensiveis.
-- O prompt da Catty mescla historico persistido com historico local recente do widget, remove a mensagem atual duplicada, limita a 8 mensagens e cai para fallback por intencao quando a IA retorna vazio, cortado, generico, fora de tom ou inseguro para homework/pedido de resposta pronta/codigo/API/assunto fora do escopo; o plano diferencia correcao, traducao, explicacao de palavra, conversacao, homework, Candy XP, aula/material, mensagem para teacher, criacao de atividade para teacher, feedback para aluno, motivacao, ajuda no AVA, codigo/API, pergunta fora do tema, pergunta confusa e pergunta longa/misturada. Em pratica de ingles, Gemini/OpenAI e fallback local recebem a regra bilingue: pergunta em ingles deve vir com traducao curta em portugues, e correcao deve usar `Better`, `English tip` e `Em portugues`.
+- O servidor mantém até 32 mensagens para a prática local e limita o contexto externo às oito mais recentes. Na ausência do histórico persistido, usa o contexto curto do cliente. Respostas inválidas ou insuficientes usam o motor local.
 - A identidade viva da Catty fica centralizada em `src/lib/catty-personality.ts`; a rota e o widget reutilizam os mesmos bordoes, baloes, emojis permitidos e regras, e respostas de IA com mais de um bordao ou emoji demais sao recusadas/sanitizadas para cair no fallback ou manter tom controlado.
 - O historico da Catty fica em `CattyConversation`/`CattyMessage`, separado por usuario/contexto; a UI carrega ate 120 mensagens recentes, a retencao por conversa pode chegar a 50.000 mensagens para acompanhar anos de estudo, mas somente 8 mensagens entram no prompt para IA.
 - Admin e Teacher usam a entrada principal `Catty dos alunos` (`/ava/admin?task=catty-artifacts` e `/ava/teacher?task=catty-artifacts`) para selecionar aluno, cadastrar gostos, gerar emojis/sons/bordoes e sincronizar memoria leve; as URLs antigas `catty-memory` continuam como painel tecnico oculto para auditoria/limpeza quando necessario. Student acessa `/ava/student?task=catty-memory` apenas como tela informativa `Catty aprendendo`, sem receber a lista tecnica de memorias.
@@ -142,7 +142,7 @@ Servicos Docker:
 - Habilitar `LISTENING` no Candy XP antes de criar rotas proprias de audio/OCR pode misturar regras do homework e quebrar assets protegidos.
 - Otimizar PDF de forma agressiva pode prejudicar leitura; o preset padrao deve continuar equilibrado e o fallback precisa preservar o original quando houver falha.
 - Alterar `Permissions-Policy` pode quebrar camera/microfone do Jitsi.
-- Remover protecao de sessao, fallback, limite de uso, gestao de historico, aprovacao do Learning Center, separacao de memoria pessoal por usuario ou restricao de contexto da Catty pode transformar a assistente em chat publico, quebrar ambientes sem chave Gemini/OpenAI, aumentar custo em producao ou vazar dados desnecessarios.
+- Remover protecao de sessao, fallback, limite de uso, gestao de historico, aprovacao do Learning Center, separacao de memoria pessoal por usuario ou restricao de contexto da Catty pode transformar a assistente em chat publico, quebrar ambientes sem chave OpenAI, aumentar custo em producao ou vazar dados desnecessarios.
 - Trocar `ADMIN_CREDENTIALS_SECRET` depois de salvar credenciais pode impedir a descriptografia dos registros antigos.
 - Transformar uma solicitacao `StudentPreRegistration` em usuario automaticamente sem revisao admin quebraria o controle de entrada no AVA.
 

@@ -1358,7 +1358,7 @@ export function CattyWidget({ sessionUser = null }: CattyWidgetProps) {
             </form>
             <p className="text-[0.68rem] leading-4 text-muted-foreground">
               Não envie senhas, documentos ou dados de pagamento. A mensagem
-              pode ser processada por Gemini ou OpenAI para gerar a resposta.{" "}
+              pode ser respondida pela própria Catty ou processada pela OpenAI.{" "}
               <Link
                 className="font-bold text-primary underline decoration-primary/25 underline-offset-2 hover:decoration-primary"
                 href="/privacidade#inteligencia-artificial"

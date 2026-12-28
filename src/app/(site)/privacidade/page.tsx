@@ -236,11 +236,16 @@ export default function PrivacyPage() {
             title="Catty, inteligência artificial e serviços externos"
           >
             <p>
-              Quando uma pessoa usa o chat da Catty, a mensagem digitada, o
-              histórico recente da própria conversa e um contexto educacional
-              limitado — como primeiro nome, perfil e nível — podem ser
-              processados por provedores de inteligência artificial, atualmente
-              Gemini ou OpenAI, para gerar a resposta.
+              A Catty responde localmente ou usa a OpenAI. Nesse caso, a mensagem,
+              o histórico recente da própria conversa, o perfil de acesso e o nível
+              de inglês podem ser usados para gerar a resposta. Para estudantes
+              com menos de 13 anos ou sem idade confirmada, o chat do AVA usa
+              somente o motor local. A data de nascimento não é enviada ao modelo.
+            </p>
+            <p>
+              Na preparação de atividades de Listening, a equipe pedagógica pode
+              usar o Google Gemini para ler o texto de uma área da imagem.
+              Esse recurso é separado do chat da Catty.
             </p>
             <p>
               Dados financeiros, contratos, documentos, senhas, chaves e

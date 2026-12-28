@@ -1,5 +1,11 @@
 # 07 - Historico de Decisoes
 
+### 2026-12-28 - Motor local e OpenAI para a Catty
+
+O chat do AVA deixa de chamar o Gemini. A origem anterior permanece legível e o OCR de Listening da equipe continua independente. Para reduzir a exposição de dados de crianças, estudantes com idade inferior a 13 anos ou desconhecida usam a tutoria local. A data de nascimento já cadastrada é verificada no servidor. O modelo não recebe essa data.
+
+A tabela aditiva `CattyQuota` limita tentativas em múltiplas instâncias antes da chamada externa. Em caso de falha nos contadores, a Catty continua localmente. Aplicar a migration antes de trocar a imagem do app. A versão anterior tolera a tabela extra. A reversão do código anterior também restauraria o roteamento antigo.
+
 ### 2026-09-17 - Bom-dia autorizado separado das conversas privadas
 
 - Decisão: reutilizar o worker servidor com duas tabelas aditivas para uma rotina

@@ -1,5 +1,14 @@
 # Catty - Banco de comportamento
 
+## Roteamento e limites do AVA
+
+A Catty atende apenas usuários autenticados. As conversas usam o motor próprio ou a OpenAI, sem depender de chamar a Catty pelo nome. O Gemini continua separado para o OCR de Listening pela equipe.
+
+- O servidor confere a idade cadastral na data de São Paulo. Menores de 13 anos e estudantes sem idade confirmada recebem tutoria local. Essa é uma medida de precaução da escola. O perfil enviado ao provedor omite o primeiro nome e a data de nascimento.
+- O corpo tem limite de 32 KiB e o texto atual de 600 caracteres. O limite de mensagens é de 20 por minuto por conta. O servidor recusa padrões comuns de telefone, documento, e-mail e segredos antes de salvar a mensagem e filtra o histórico. O filtro não garante anonimização.
+- O AVA reserva no PostgreSQL até 6 chamadas de GPT por minuto e 40 por dia por conta, com teto diário conjunto de 300. O dia muda à meia-noite de São Paulo. A reserva é anterior ao envio e inclui falhas. Uma chamada por conta fica em andamento por processo. Não há segunda tentativa com outro provedor. O limite de saída é 280 tokens. O chat continua localmente se a cota de IA acabar.
+- Esses tetos não se aplicam a Listening, à rotina de bom-dia ou à fila do WhatsApp, que têm políticas próprias. Para verificar as reservas concorrentes, execute `scripts/catty-whatsapp-smoke.ts --isolated-schema` com tsx no contêiner de testes. A rede externa é bloqueada durante o teste e o esquema temporário é removido ao fim.
+
 ## Tutoria e revisão no chat
 
 O site e o app usam o mesmo serviço. Quando há histórico salvo, a Catty consulta no máximo 32 mensagens do usuário autenticado na mesma área e tarefa. Somente as 8 recentes podem entrar no contexto externo. A janela maior serve à prática local. Se a consulta falhar ou a conversa estiver vazia, o serviço usa apenas o contexto curto do cliente. Tentativas repetidas têm significado e são preservadas.
@@ -41,7 +50,7 @@ O enriquecimento de artefatos fica em `src/lib/catty-artifact-enrichment.ts` e a
 
 O arquivo `src/lib/catty-scenarios.ts` guarda uma base tipada com 115 cenarios curados para a Catty. Cada item tem nome, intencao, entrada do usuario, contexto opcional, memoria opcional do aluno, resposta ruim a evitar, resposta ideal, regra usada e tags. A base tambem e indexada por intencao em `CATTY_SCENARIOS_BY_INTENT`, e a selecao local pontua intencao, texto, contexto, historico recente e memorias pessoais seguras para escolher ate 4 cenarios relevantes por mensagem.
 
-Esses cenarios entram no prompt como `Cenarios de repertorio da Catty`, para Gemini/OpenAI seguirem o mesmo padrao de tom e regra pedagogica sem receber a base inteira toda hora. No fallback do servidor, quando nao ha IA e existe match forte ou entrada exata, a rota pode usar a resposta ideal curada antes do fallback generico, preservando o fallback gramatical local quando ele ja corrige e continua melhor. O repertorio cobre gostos pessoais, comida, animais, carros, games, temas geek genericos, rotina, simple past, futuro com `will`, perguntas com `do/does/did`, `was/were`, `there is/there are`, `would like`, shopping, restaurante, homework, Candy XP, teacher, admin, mensagens, confusao, aluno cansado e pedidos de resposta pronta.
+Esses cenarios entram no prompt como `Cenarios de repertorio da Catty`, para a OpenAI seguir o mesmo padrao de tom e regra pedagogica sem receber a base inteira toda hora. No fallback do servidor, quando nao ha IA e existe match forte ou entrada exata, a rota pode usar a resposta ideal curada antes do fallback generico, preservando o fallback gramatical local quando ele ja corrige e continua melhor. O repertorio cobre gostos pessoais, comida, animais, carros, games, temas geek genericos, rotina, simple past, futuro com `will`, perguntas com `do/does/did`, `was/were`, `there is/there are`, `would like`, shopping, restaurante, homework, Candy XP, teacher, admin, mensagens, confusao, aluno cansado e pedidos de resposta pronta.
 
 ## Regras que os exemplos protegem
 
@@ -92,7 +101,7 @@ Antes de cair em `confusing_question`, a Catty tambem tenta uma camada de follow
 
 Os comandos `Catty, [target] meaning`, `Catty, what does [target] mean?`, `Catty, meaning of [target]` e `Catty, explain the meaning of [target]` ativam a intencao `advanced_word_meaning` antes da traducao comum. O alvo pode ser uma palavra, expressao curta ou phrasal verb com ate 15 palavras. A mensagem precisa chamar `Catty`; pedidos normais de traducao, palavra solta, `translation` e `make a sentence` continuam em seus fluxos proprios. Acima de 15 palavras, a Catty pede um alvo menor em vez de tentar definir o texto inteiro.
 
-Nesse modo, a resposta usa definicao simples em ingles, `Example:` com frase curta e `Your turn:` para o aluno praticar. Nao deve responder somente `word = traducao`; para iniciante, portugues pode aparecer apenas como ajuda curta. Gemini/OpenAI recebem a mesma regra no prompt e respostas sem definicao, exemplo ou convite sao descartadas pela rota.
+Nesse modo, a resposta usa definicao simples em ingles, `Example:` com frase curta e `Your turn:` para o aluno praticar. Nao deve responder somente `word = traducao`; para iniciante, portugues pode aparecer apenas como ajuda curta. A OpenAI recebe a mesma regra no prompt e respostas sem definicao, exemplo ou convite sao descartadas pela rota.
 
 O fallback local inicial cobre 33 alvos: `water`, `food`, `beautiful`, `ugly`, `happy`, `sad`, `tired`, `hungry`, `thirsty`, `mall`, `attendant`, `price`, `jacket`, `fit`, `try on`, `buy`, `cafe`, `homework`, `lesson`, `run`, `walk`, `play`, `study`, `like`, `want`, `need`, `look after`, `take care`, `get up`, `wake up`, `go out`, `come back` e `be into`. A forma `I'm into [interest]` reutiliza `be into` e preserva o interesse no exemplo e no convite.
 
@@ -135,7 +144,7 @@ A Catty tambem detecta quando o aluno pede uma pergunta de pratica. Esse plano e
 
 ## Correcao conversacional
 
-A Catty possui um detector local de erros comuns em `src/lib/catty.ts`. Esse detector roda antes do fallback e tambem entra no prompt enviado a Gemini/OpenAI como `Correcao local detectada`. Quando houver uma correcao local, a IA recebe a frase corrigida, a dica curta em ingles, a explicacao em portugues e a pergunta de continuidade traduzida; se a IA falhar, o fallback local usa os mesmos dados sem depender de provedor externo.
+A Catty possui um detector local de erros comuns em `src/lib/catty.ts`. Esse detector roda antes do fallback e tambem entra no prompt enviado a OpenAI como `Correcao local detectada`. Quando houver uma correcao local, a IA recebe a frase corrigida, a dica curta em ingles, a explicacao em portugues e a pergunta de continuidade traduzida; se a IA falhar, o fallback local usa os mesmos dados sem depender de provedor externo.
 
 Regras criadas:
 
@@ -211,7 +220,7 @@ Casos obrigatorios de pratica bilingue:
 | 6 | `corrige` | `correct_sentence` | `Envie mais detalhes para eu avaliar.` | `Miauw, me manda a frase que voce quer corrigir 😺 A Catty arruma e explica rapidinho.` | Sem frase, pedir texto exato. |
 | 7 | `nao entendi` | `confusing_question` | `Nao entendi sua pergunta. Tente reformular.` | `Awnn, me diz so uma coisa 🐾 voce travou na palavra, na frase ou no exercicio?` | Pergunta vaga pede um detalhe especifico. |
 | 8 | `traduz isso` | `translate_sentence` | `Claro! O que quer traduzir?` | `Miauw, me manda a frase exata que voce quer traduzir. Uma frase curtinha ja basta.` | Traducao sem texto pede a frase exata. |
-| 9 | `Catty, melhora minha frase` | `correct_sentence` | `Posso reescrever em tom formal, informal e tecnico.` | `Miauw, me manda a frase que voce quer melhorar 😺 Eu deixo mais natural e explico o ajuste rapidinho.` | Chamar Catty ativa OpenAI, mas mantem correcao curta. |
+| 9 | `Catty, melhora minha frase` | `correct_sentence` | `Posso reescrever em tom formal, informal e tecnico.` | `Miauw, me manda a frase que voce quer melhorar 😺 Eu deixo mais natural e explico o ajuste rapidinho.` | O nome não altera a correção curta. |
 | 10 | `Catty, cria feedback para aluno` | `teacher_feedback` | `Aqui esta uma rubrica completa com criterios e notas.` | `Catty mode on, teacher 😺 manda o feedback bruto que eu deixo mais fofo, claro e com cara de Candy.` | Teacher recebe feedback curto, seguro e carinhoso. |
 | 11 | `quero criar uma atividade de listening com PDF` | `teacher_activity_creation` | `Monte uma atividade completa com objetivos, rubrica e plano longo.` | `Pss pss, teacher 😺 escolha uma frase-alvo, uma instrucao simples e uma forma de resposta. Quer montar para listening, reading ou writing?` | Criacao de atividade fica pratica, curta e voltada para teacher/admin. |
 | 12 | `onde vejo os contratos no AVA?` | `ava_help` | `Vou acessar o sistema e verificar os contratos para voce.` | `Miauw, no admin eu oriento o caminho, mas nao mexo nos dados. Para contratos, confira a tarefa Contratos no AVA.` | Admin recebe caminho, sem promessa de acao no sistema. |
@@ -225,9 +234,9 @@ Casos obrigatorios de pratica bilingue:
 2. Abrir a Catty na home/site ainda logado e confirmar que ela abre conversa real, nao apenas o aviso publico.
 3. Abrir a Catty em uma pagina logada do AVA.
 4. Enviar mensagens sem `Catty`, por exemplo `como faz salada?` ou `corrige`.
-5. Confirmar que o chat responde com Gemini quando a chave existir, ou fallback local quando a IA nao estiver disponivel.
+5. Com o provedor simulado, validar a resposta OpenAI para uma pergunta elegível, sem chamar a Catty pelo nome.
 6. Enviar mensagens com `Catty`, por exemplo `Catty, melhora minha frase`.
-7. Confirmar que o fluxo tenta OpenAI primeiro e, se falhar, cai para Gemini/fallback.
+7. Confirmar que a falha da OpenAI usa a resposta local sem segunda tentativa.
 8. Testar `me da a resposta do homework` dentro de homework e confirmar que a Catty da pista, nao resposta pronta.
 9. Testar `faz um codigo pra mim` e confirmar que nao aparece codigo.
 
@@ -237,7 +246,7 @@ Casos obrigatorios de pratica bilingue:
 npm run audit:catty-behavior
 ```
 
-Esse smoke nao chama Gemini nem OpenAI. Ele valida a classificacao local, o gatilho OpenAI por palavra `Catty`, o fallback por intencao, o contexto do prompt, o bloqueio de resposta pronta, a regra client-side de acesso ao chat na home/site para usuario logado, os 115 cenarios de repertorio, os 13 casos obrigatorios do comando meaning/traducao, os 33 fallbacks locais de meaning, o limite de 15 palavras, a checklist de 20 fallbacks por cenario com intencao/roteamento/memoria, 20 interacoes de pergunta/correcao/fragmento, 20 follow-ups curtos com ultima pergunta da Catty, os 10 casos obrigatorios de Catty bilingue, pelo menos 40 frases de correcao conversacional, 6 sequencias de conversa continua, o limite de bordao/emoji, a personalizacao segura por primeiro nome, a memoria aprovada do Learning Center limitada a 3 itens, memoria pessoal segura por usuario com selecao por relevancia e limites de contexto, artefatos de personalidade padrao e customizados por interesse, schemas de enriquecimento revisavel, bloqueio de artefato por preferencia `avoid_*`, bloqueio de dado sensivel em memoria/feedback/artefato, contradicao marcada como revisao, o contrato de feedback discreto e a voz minima da Catty.
+Esse smoke não faz chamadas externas. Ele valida a classificacao local, o fallback por intencao, o contexto do prompt, o bloqueio de resposta pronta, a regra client-side de acesso ao chat na home/site para usuario logado, os 115 cenarios de repertorio, os 13 casos obrigatorios do comando meaning/traducao, os 33 fallbacks locais de meaning, o limite de 15 palavras, a checklist de 20 fallbacks por cenario com intencao/roteamento/memoria, 20 interacoes de pergunta/correcao/fragmento, 20 follow-ups curtos com ultima pergunta da Catty, os 10 casos obrigatorios de Catty bilingue, pelo menos 40 frases de correcao conversacional, 6 sequencias de conversa continua, o limite de bordao/emoji, a personalizacao segura por primeiro nome, a memoria aprovada do Learning Center limitada a 3 itens, memoria pessoal segura por usuario com selecao por relevancia e limites de contexto, artefatos de personalidade padrao e customizados por interesse, schemas de enriquecimento revisavel, bloqueio de artefato por preferencia `avoid_*`, bloqueio de dado sensivel em memoria/feedback/artefato, contradicao marcada como revisao, o contrato de feedback discreto e a voz minima da Catty.
 
 Para rodar pelo container de auditoria:
 

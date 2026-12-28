@@ -215,7 +215,8 @@ Enums:
 - `AdminCredential.sourceKey` e unico para evitar duplicar a mesma variavel de ambiente.
 - `SiteVisitCounter` guarda apenas contador agregado por chave para visitas do site publico; nao salva IP, user-agent, email, telefone ou qualquer dado pessoal.
 - `CattyConversation` guarda historico da Catty apenas para `User` autenticado, separado por `contextKey` de area/tarefa.
-- `CattyMessage` guarda mensagens do usuario e da Catty com origem opcional da resposta (`GEMINI`, `OPENAI` ou `FALLBACK`); o app pode reter ate 50.000 mensagens por conversa para acompanhar anos de estudo, mas carrega apenas uma janela recente na UI e envia somente 8 mensagens para IA.
+- `CattyQuota` usa uma chave opaca por conta e escopo e uma chave global do AVA. Cada contador acumula reservas e é reutilizado no novo período. A migration `20261228040000_catty_quota` só cria essa tabela, sem copiar mensagens, credenciais, datas de nascimento ou IPs.
+- `CattyMessage` guarda mensagens do usuario e da Catty com origem opcional da resposta (`OPENAI` ou `FALLBACK`, com `GEMINI` mantido para o histórico); o app pode reter ate 50.000 mensagens por conversa para acompanhar anos de estudo, mas carrega apenas uma janela recente na UI e envia somente 8 mensagens para IA.
 - `CattyLearningItem` guarda memorias controladas da Catty, como regra de personalidade, resposta ideal/ruim, vocabulario, duvida comum, exemplo de homework, orientacao teacher/aluno, bordao, correcao aprovada ou contexto Candy English.
 - `CattyLearningItem.status=APPROVED` e o unico status usado no prompt/fallback da Catty; `PENDING`, `REJECTED` e `ARCHIVED` ficam apenas para revisao operacional.
 - `CattyLearningFeedback` registra feedback discreto do chat da Catty (`LIKED`, `DISLIKED`, `CONFUSING`, `SHOULD_ANSWER` ou `PATTERN_SUGGESTION`), com pergunta/resposta resumidas, sugestao ideal opcional, contexto leve e vinculo opcional ao `CattyMessage`.
@@ -318,7 +319,7 @@ Enums:
 - Usar o contador publico para analiticos detalhados pode criar risco de privacidade; ele deve permanecer agregado e sem IP/user-agent persistido.
 - Alterar a formula de nivel sem recalcular `CandyXpProfile` pode deixar cache diferente do ledger.
 - Enviar mais `CattyMessage` para IA pode aumentar custo sem ganho claro; manter o prompt limitado a 8 mensagens, mesmo com retencao longa no banco.
-- Aprovar memoria da Catty com dados sensiveis, telefone, documento, pagamento, contrato, token, chave ou email pode vazar informacao para Gemini/OpenAI; manter validacao e revisao humana.
+- Aprovar memoria da Catty com dados sensiveis, telefone, documento, pagamento, contrato, token, chave ou email pode vazar informacao para OpenAI; manter validacao e revisao humana.
 - Feedback da Catty copia apenas trechos resumidos da propria conversa do usuario; se houver termo sensivel, a action ou auto-sugestao deve bloquear o registro para evitar que entre na fila de treino.
 - Permitir que memoria pessoal de um usuario seja consultada sem filtrar `userId` pode vazar gostos, dificuldades ou notas pedagogicas entre alunos; manter sempre filtro por dono, admin ou teacher vinculada.
 - Criar memorias pessoais demais aumenta custo/contexto; a rota limita o prompt, a tela `Catty dos alunos` mostra alertas e a equipe pode arquivar itens, remover dado sensivel ou limpar historico manualmente.

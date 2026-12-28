@@ -131,11 +131,7 @@ test("tracks actual counts from OpenAI without recording personal information", 
     input: 120, cached: 100, output: 50, total: 170 });
 });
 
-test("counts Gemini reasoning once and distinguishes missing usage from zero", () => {
-  const summary = cattyUsageSummary("gemini", "gemini-3.5-flash", { modelVersion: "gemini-3.6-flash",
-    usageMetadata: { promptTokenCount: 40, candidatesTokenCount: 15, thoughtsTokenCount: 10, totalTokenCount: 65 } });
-  assert.equal(summary.output, 25);
-  assert.equal(summary.model, "gemini-3.6-flash");
+test("distinguishes missing provider usage from zero", () => {
   const missing = cattyUsageSummary("openai", "invalid-secret", { usage: { input_tokens: -1 } });
   assert.equal(missing.model, "other");
   assert.equal(missing.input, null);

@@ -1351,6 +1351,13 @@ model CandyXpActivitySubmission {
   @@index([reviewedByUserId])
 }
 
+// Fixed keys per account and scope. Counters roll over without storing prompts.
+model CattyQuota {
+  key    String @id @db.VarChar(80)
+  period Int
+  used   Int
+}
+
 model CattyConversation {
   id         String         @id @default(cuid())
   userId     String

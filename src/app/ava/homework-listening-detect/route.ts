@@ -232,7 +232,6 @@ async function requestGeminiListeningDetection({
 
   const model =
     process.env.GEMINI_HOMEWORK_OCR_MODEL?.trim() ||
-    process.env.GEMINI_CATTY_MODEL?.trim() ||
     "gemini-3.5-flash";
 
   try {

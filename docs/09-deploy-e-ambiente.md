@@ -46,10 +46,10 @@ Operacao por agente:
 - Uploads persistem no volume `app-storage`.
 - `private/secrets` e `private/backups` ficam fora do Git quando existirem.
 - Deploy com migration deve aplicar migration antes de recriar o app.
-- `GEMINI_API_KEY` e opcional; quando existe, ativa a Catty com Gemini nas mensagens comuns de usuarios autorizados. Sem a chave, a Catty usa fallback local nesse modo.
-- `GEMINI_CATTY_MODEL` define o modelo Gemini da Catty, com fallback para `gemini-3.5-flash`.
-- `GEMINI_HOMEWORK_OCR_MODEL` define o modelo Gemini usado para ler o texto dentro do box Listening, com fallback para `GEMINI_CATTY_MODEL` ou `gemini-3.5-flash`.
-- `OPENAI_API_KEY` e opcional; quando existe, ativa o modo OpenAI da Catty apenas quando usuario autorizado chama Catty pelo nome, pode ser usada pelo OCR opcional de homework e pelo audio dos campos Listening de homework/aula interativa. Sem a chave, Catty cai para Gemini/fallback e o audio do Listening fica indisponivel.
+- `GEMINI_API_KEY` é opcional para a leitura de imagens de Listening por professores e administradores.
+- `GEMINI_CATTY_MODEL` é uma configuração antiga e ignorada. Não remova a chave compartilhada caso a escola use Listening.
+- `GEMINI_HOMEWORK_OCR_MODEL` define o modelo de leitura de Listening. O padrão é `gemini-3.5-flash`.
+- `OPENAI_API_KEY` habilita o atendimento externo da Catty, o OCR legado e o áudio de Listening. O chat continua localmente sem chave.
 - `OPENAI_CATTY_MODEL` define o modelo OpenAI da Catty, com fallback para `gpt-5.4-nano`.
 - `OPENAI_HOMEWORK_OCR_MODEL` define o modelo OpenAI usado pelo OCR opcional de homework legado, com fallback para `gpt-4.1-mini`.
 - `OPENAI_LISTENING_TTS_MODEL` define o modelo OpenAI de text-to-speech dos campos Listening, com fallback para `gpt-4o-mini-tts`.
@@ -79,7 +79,7 @@ Operacao por agente:
 - A imagem de ferramentas (`migrate`, `seed`, `audit-server-smoke`) gera o Prisma Client no build para que scripts de smoke e seed encontrem `src/generated/prisma/client`.
 - Catty Learning Center e feedback de treino da Catty nao exigem variavel de ambiente nova, mas deploy com esse modulo exige aplicar migration antes de recriar o app.
 - Aula ao vivo esta em manutencao temporaria. Quando reativada, usa `NEXT_PUBLIC_LIVE_CLASS_JITSI_DOMAIN` para montar novas salas e liberar camera/microfone/display capture no `Permissions-Policy`.
-- Catty chama Gemini/OpenAI apenas pelo servidor em `/api/catty/chat` e somente depois de validar sessao/role; as chaves nunca devem ir para o client.
+- As rotas de chat validam a sessão e usam apenas a OpenAI no servidor. O navegador não recebe chaves.
 - O painel `/ava/admin?task=apis-senhas` salva valores em `AdminCredential` criptografados no banco; a revelacao acontece apenas por server action protegida.
 
 ## Riscos ao alterar esta parte
@@ -88,7 +88,7 @@ Operacao por agente:
 - Apagar volumes remove banco ou uploads.
 - Rodar `seed` com `ADMIN_RESET_PASSWORD=true` sem intencao pode trocar senha.
 - Pular migration pode quebrar paginas que dependem de tabelas novas.
-- Ativar Gemini/OpenAI sem revisar custo, privacidade e volume pode gerar despesa; Catty tem limite simples por conta autenticada em memoria, mas volume alto ou mais de uma replica pede rate limit compartilhado dedicado.
+- Confira a migration `20261228040000_catty_quota` antes da publicação. Os tetos limitam tentativas de texto do AVA e não substituem limites de gasto no provedor.
 - Pular a migration do Catty Learning Center ou do feedback de treino quebra admin/teacher e a rota/widget da Catty quando consultam memoria aprovada ou salvam feedback.
 - Configurar `PDF_OPTIMIZATION_PRESET=screen` pode reduzir mais, mas tambem pode prejudicar leitura em materiais do Canva; manter `ebook` salvo motivo claro.
 - Aumentar `PDF_MAX_UPLOAD_MB` acima do limite de Server Actions nao funciona sem mudar `next.config.ts`.

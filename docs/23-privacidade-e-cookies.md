@@ -45,7 +45,7 @@ O canal informado ao titular e `candyenglishbr@gmail.com`, com assunto recomenda
 - Nao mostrar banner `Aceitar tudo` enquanto nao houver cookie opcional de analise, publicidade ou rastreamento.
 - Se um cookie opcional for adicionado, ele deve nascer desativado e a interface deve oferecer aceitar e rejeitar os nao essenciais com o mesmo destaque.
 - O site nao deve afirmar que usa rastreamento, venda de dados ou pagamento online quando esses recursos nao existem.
-- O aviso da Catty deve permanecer curto e visivel: nao enviar senha, documento nem dado de pagamento; mensagens podem ser processadas por Gemini ou OpenAI.
+- O aviso da Catty deve orientar a não enviar senhas, documentos ou dados de pagamento. O chat usa o motor próprio ou a OpenAI. A detecção de texto para Listening pela equipe usa o Gemini fora da Catty.
 - A Catty continua limitada ao texto digitado, historico recente proprio, contexto leve autorizado e memorias seguras; dados financeiros, documentos, contratos e credenciais nao entram no contexto.
 - A copia de seguranca de homework/aula/Candy XP no `localStorage` expira 7 dias apos a ultima alteracao, e e removida ao entregar, quando a atividade fica bloqueada ou ao sair do AVA.
 - Limpar o rascunho local nao substitui nem apaga por si so o `DRAFT` principal salvo no servidor.

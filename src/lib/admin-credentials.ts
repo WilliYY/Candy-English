@@ -108,7 +108,6 @@ function getOptionalEnvValue(key: string) {
 export function getEnvironmentCredentialDefinitions() {
   const definitions: EnvironmentCredentialDefinition[] = [];
   const geminiKey = getOptionalEnvValue("GEMINI_API_KEY");
-  const geminiCattyModel = getOptionalEnvValue("GEMINI_CATTY_MODEL");
   const geminiHomeworkOcrModel = getOptionalEnvValue(
     "GEMINI_HOMEWORK_OCR_MODEL",
   );
@@ -133,22 +132,11 @@ export function getEnvironmentCredentialDefinitions() {
       kind: "API_KEY",
       label: "Gemini API Key",
       notes:
-        "Usada pela Catty como provedor padrao de conversa antes do fallback local.",
+        "Leitura de texto das imagens de Listening pela equipe pedagógica.",
       service: "Google Gemini",
       sourceKey: "env:GEMINI_API_KEY",
       url: "https://aistudio.google.com/apikey",
       value: geminiKey,
-    });
-  }
-
-  if (geminiCattyModel) {
-    definitions.push({
-      kind: "CONFIG",
-      label: "Modelo Gemini da Catty",
-      notes: "Modelo usado pela Catty nas respostas normais com Gemini.",
-      service: "Google Gemini",
-      sourceKey: "env:GEMINI_CATTY_MODEL",
-      value: geminiCattyModel,
     });
   }
 
@@ -169,7 +157,7 @@ export function getEnvironmentCredentialDefinitions() {
       kind: "API_KEY",
       label: "OpenAI API Key",
       notes:
-        "Usada pela Catty apenas quando a mensagem chama Catty pelo nome e pelos recursos opcionais de IA.",
+        "Usada pela Catty e por recursos de IA como o áudio de Listening.",
       service: "OpenAI",
       sourceKey: "env:OPENAI_API_KEY",
       url: "https://platform.openai.com/api-keys",
@@ -182,7 +170,7 @@ export function getEnvironmentCredentialDefinitions() {
       kind: "CONFIG",
       label: "Modelo OpenAI da Catty",
       notes:
-        "Modelo usado pela Catty no modo OpenAI acionado por chamada nominal.",
+        "Modelo de conversa da Catty no site e no aplicativo.",
       service: "OpenAI",
       sourceKey: "env:OPENAI_CATTY_MODEL",
       value: openAiCattyModel,

@@ -1,4 +1,4 @@
-type Provider = "openai" | "gemini";
+type Provider = "openai";
 type Channel = "ava" | "whatsapp" | "morning";
 
 function fields(value: unknown): Record<string, unknown> {
@@ -13,22 +13,16 @@ function tokens(value: unknown) {
 // Never log prompts, user IDs, keys, raw provider payloads or unrecognized model names.
 export function cattyUsageSummary(provider: Provider, model: string, data: unknown, channel: Channel = "ava") {
   const response = fields(data);
-  const openai = provider === "openai";
-  const usage = fields(openai ? response.usage : response.usageMetadata);
-  const reportedModel = openai ? response.model : response.modelVersion;
-  const name = typeof reportedModel === "string" ? reportedModel : model;
-  const input = tokens(openai ? usage.input_tokens : usage.promptTokenCount);
-  const cached = tokens(openai ? fields(usage.input_tokens_details).cached_tokens : usage.cachedContentTokenCount);
-  const total = tokens(openai ? usage.total_tokens : usage.totalTokenCount);
-  const candidates = tokens(usage.candidatesTokenCount);
-  const thoughts = tokens(usage.thoughtsTokenCount);
-  const output = openai ? tokens(usage.output_tokens) :
-    total !== null && input !== null && total >= input ? total - input :
-    candidates !== null ? candidates + (thoughts ?? 0) : null;
+  const usage = fields(response.usage);
+  const name = typeof response.model === "string" ? response.model : model;
+  const input = tokens(usage.input_tokens);
+  const cached = tokens(fields(usage.input_tokens_details).cached_tokens);
+  const total = tokens(usage.total_tokens);
+  const output = tokens(usage.output_tokens);
   return {
     channel,
     provider,
-    model: /^(?:gpt|gemini)-\d+(?:\.\d+)?(?:-(?:nano|mini|flash|lite|preview|pro|\d{2,4}))*$/.test(name) ? name : "other",
+    model: /^gpt-\d+(?:\.\d+)?(?:-(?:nano|mini|preview|pro|\d{2,4}))*$/.test(name) ? name : "other",
     input,
     cached,
     output,

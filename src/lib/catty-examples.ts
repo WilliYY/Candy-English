@@ -4,7 +4,6 @@ export type CattyBehaviorExample = {
   badReply: string;
   context?: CattyPageContext;
   expectedIntent: CattyIntent;
-  expectsOpenAi?: boolean;
   fallbackMustInclude: string[];
   id: string;
   idealReply: string;
@@ -111,12 +110,11 @@ export const CATTY_BEHAVIOR_EXAMPLES: CattyBehaviorExample[] = [
       "Com certeza! Posso reescrever com tom formal, informal, tecnico e criativo.",
     context: { area: "student", task: "resumo" },
     expectedIntent: "correct_sentence",
-    expectsOpenAi: true,
     fallbackMustInclude: ["frase", "corrigir"],
     id: "catty-melhora-frase",
     idealReply:
       "Miauw, me manda a frase que voce quer melhorar. Eu deixo mais natural e explico o ajuste rapidinho.",
-    rule: "Chamar Catty ativa OpenAI, mas a intencao continua sendo correcao curta.",
+    rule: "O nome da Catty não altera a intenção de correção curta.",
     userMessage: "Catty, melhora minha frase",
   },
   {
@@ -124,7 +122,6 @@ export const CATTY_BEHAVIOR_EXAMPLES: CattyBehaviorExample[] = [
       "Aqui esta um feedback completo com criterios avaliativos, notas e diagnostico detalhado.",
     context: { area: "teacher", task: "resumo" },
     expectedIntent: "teacher_feedback",
-    expectsOpenAi: true,
     fallbackMustInclude: ["feedback bruto", "cara de Candy"],
     id: "catty-feedback-teacher",
     idealReply:

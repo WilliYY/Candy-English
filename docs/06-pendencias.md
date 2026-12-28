@@ -40,7 +40,7 @@ As pendencias podem afetar:
 ## Pendencias tecnicas
 
 - Replicacao externa versionada/imutavel do backup criptografado; rotina local e restore drill ja existem.
-- Throttling mais forte por IP ou servico dedicado, inclusive para a Catty com Gemini/OpenAI.
+- Aplicar limites adicionais na borda para todas as rotas. O AVA compartilha cotas da Catty pelo PostgreSQL.
 - Normalizacao case-insensitive mais robusta para email.
 - Testes automatizados amplos por modulo.
 - Auditoria administrativa geral fora do financeiro.
@@ -63,7 +63,7 @@ As pendencias podem afetar:
 
 ## Regras de negocio que precisam ser preservadas
 
-- Nao implementar novas IAs alem da Catty com Gemini/OpenAI e OCR opcional documentados, jogos executaveis, pagamentos online, MinIO ou integracoes externas sem pedido explicito.
+- Nao implementar novas IAs alem da Catty com OpenAI e OCR opcional documentados, jogos executaveis, pagamentos online, MinIO ou integracoes externas sem pedido explicito.
 - Nao enviar arquivos de homework para servicos externos sem configuracao explicita de chave/API.
 - Nao transformar financeiro interno em gateway de pagamento sem decisao nova.
 - Nao abrir dados globais de alunos para teacher sem permissao por vinculo.
@@ -74,7 +74,7 @@ As pendencias podem afetar:
 - O projeto prioriza MVP operacional e seguro em vez de dashboard grande.
 - Materiais podem usar links externos; upload livre fica para fase futura.
 - Aula ao vivo usa Jitsi por enquanto.
-- Catty responde apenas para usuario logado no AVA; usa Gemini quando `GEMINI_API_KEY` esta configurada, OpenAI apenas quando a mensagem chama Catty pelo nome e `OPENAI_API_KEY` existe, e fallback local autorizado quando chaves/chamadas falham; possui contexto leve de tela/tarefa, historico persistente por usuario/contexto com prompt curto, ate 3 memorias aprovadas do Catty Learning Center, memorias pessoais ativas do proprio usuario, gestao humana dessas memorias e auto-sugestoes pendentes para revisao, mas ainda nao possui RAG automatico amplo.
+- A Catty atende apenas usuários autenticados. As conversas usam o motor próprio ou a OpenAI, sem depender de chamar a Catty pelo nome. O Gemini continua separado para o OCR de Listening pela equipe.
 
 ## Riscos ao alterar esta parte
 

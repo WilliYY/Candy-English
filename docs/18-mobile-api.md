@@ -4,6 +4,8 @@
 
 O endpoint `/api/mobile/v1/catty/chat` compartilha a tutoria, as correções, o limite de contexto e a revisão local com o chat do site. O contrato de resposta permanece igual, inclusive `source: "fallback"` para a tutoria local. A conversa é separada por usuário, área e tarefa. Uma tela móvel sem tarefa não importa o histórico de uma tarefa específica da web. Ver `docs/catty-comportamento.md`.
 
+O site e o app compartilham as mesmas cotas por conta. O chat novo devolve `openai` ou `fallback`. O valor anterior `gemini` continua válido no histórico. O servidor rejeita corpos acima de 32 KiB com HTTP 413 e excesso de mensagens com HTTP 429 e `Retry-After`.
+
 ## Alunos do ano anterior
 
 Os GET administrativos de `/api/mobile/v1/admin/finance` e

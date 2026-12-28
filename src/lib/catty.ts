@@ -6155,10 +6155,6 @@ export function hasDisallowedCattyText(text: string) {
   return disallowedCattyTerms.some((term) => normalized.includes(term));
 }
 
-export function shouldUseOpenAiForCatty(text: string) {
-  return /\bcatty\b/.test(normalizeText(text));
-}
-
 function sanitizeHistoryText(text: string) {
   return text.replace(/\s+/g, " ").trim().slice(0, 700);
 }
@@ -6305,7 +6301,6 @@ export function buildCattyInput(
     cattyTeachingGuide(sessionContext?.studentLevel),
     "Regra de personalidade da Catty: gatinha mascote-professora da Candy English, resposta curta, fofa, didatica e com no maximo um bordao e ate dois emojis.",
     "Regra de uso do nome: se houver primeiro nome seguro, use de forma natural no comeco da conversa, motivacao, correcao, homework ou Candy XP, mas nao em toda resposta nem em assunto sensivel.",
-    "Regra de roteamento interno: Gemini e o padrao; OpenAI so quando a mensagem chama Catty; se provedores falharem, usar fallback local; baloes automaticos nao chamam IA.",
     "Regra bilingue de pratica: quando o aluno escrever/praticar ingles ou quando voce fizer uma pergunta em ingles, mostre a traducao em portugues logo depois usando `English question = traducao curta`; a excecao e `advanced_word_meaning`, em que ingles e principal e portugues e apenas ajuda opcional para iniciante.",
     "Regra do comando avancado meaning: somente quando a intencao tecnica for `advanced_word_meaning`, responda com definicao simples em ingles, `Example:` em ingles e uma pergunta curta para o aluno criar frase; nao responda apenas com traducao em portugues. Ajuda curta em portugues so pode ser complemento para iniciante.",
     "Formato ideal: abertura curta da Catty, ajuda principal e uma pergunta pequena com traducao quando estiver em ingles.",
