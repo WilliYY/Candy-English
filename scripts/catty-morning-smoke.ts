@@ -83,7 +83,13 @@ try {
   await reset();
   await runMorningWorker(config, { ...dependencies(), transport: { ...transport, groups: async () => [{ id: "123459999999@g.us", subject: "Interno" }] } });
   assert.equal(sent, 0); assert.equal(generated, 0);
+  assert.equal((await store.cattyMorningRun.findFirst())?.errorCode, "MORNING_GROUP_BLOCKED");
   pass("same group name with different identity cannot receive messages");
+  await reset();
+  await runMorningWorker(config, { ...dependencies(), generate: async () => { throw new Error("CATTY_BUDGET_REACHED"); } });
+  assert.equal(sent, 0);
+  assert.equal((await store.cattyMorningRun.findFirst())?.errorCode, "CATTY_BUDGET_REACHED");
+  pass("monthly budget refusal records a specific reason without sending");
   await reset();
   await runMorningWorker(config, { ...dependencies(), transport: { ...transport, sendGroup: async () => { sent++; throw new TransportError("TRANSPORT_UNAVAILABLE", true); } } });
   await runMorningWorker(config, dependencies());

@@ -236,3 +236,8 @@ de WhatsApp com `--isolated-schema` testa concorrência, recusa por limite e
 liquidação de estimativas com rede proibida. Consultar `catty-model-eval.md`
 antes de qualquer chamada paga. Aplicar a migration pelo serviço migrate antes
 de recriar apenas app. Preservar a rede do WhatsApp e verificar a saúde dos serviços.
+
+A etapa Docker `tools` copia o código com UID/GID 1001 para que o serviço
+`audit-server-smoke` possa ler arquivos de origem com modo 600. Evite mudar
+permissões do checkout ou executar a auditoria como root. Rode também
+`npx tsx scripts/catty-morning-smoke.ts --isolated-schema` no serviço de testes.

@@ -22,7 +22,8 @@ WORKDIR /app
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-COPY . .
+# The audit service runs as 1001. Preserve private file modes from the host.
+COPY --chown=1001:1001 . .
 RUN npm run prisma:generate
 
 CMD ["npm", "run", "prisma:deploy"]
