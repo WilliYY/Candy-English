@@ -5,7 +5,7 @@ const scenes = [
     pt: "restaurante", en: "restaurant",
     question: "Hi! What would you like to order?",
     task: "Peça uma comida ou bebida.", hint: "I'd like a sandwich, please.",
-    accepts: /\b(?:sandwich|tea|coffee|water|soup|salad|juice|pizza|burger|pasta|rice|fish|chicken|bread|cake|milk)\b/,
+    accepts: /\b(?:sandwich(?:es)?|teas?|coffees?|water|soups?|salads?|juices?|pizzas?|burgers?|pasta|rice|fish|chicken|bread|cakes?|milk|fries|lemonade|wraps?)\b/,
     followUp: "For here or to go?",
     help: "Vai comer aqui ou levar?", example: "For here, please.",
     finish: /\b(?:here|to go|take ?away|dine in)\b/,
@@ -51,6 +51,36 @@ const scenes = [
     finish: /\b(?:every|once|twice|times|often|daily|usually|sometimes|rarely|weekends|always|never)\b/,
     end: "Nice! Thanks for telling me about your routine.",
   },
+  {
+    pt: "compras", en: "shopping",
+    question: "Hi! What are you looking for today?",
+    task: "Escolha uma roupa e diga a cor ou o tamanho.", hint: "I'm looking for a blue T-shirt.",
+    accepts: /\b(?:shirts?|jeans|shoes|sneakers|jacket|dress|skirt|pants|sweater|hat|socks|boots|hoodie|shorts)\b/,
+    followUp: "Would you like to try it on first?",
+    help: "Quer experimentar antes?", example: "Yes, please. Where's the fitting room?",
+    finish: /^(?:yes|no|sure|please|where|i would|i'd|can i)\b/,
+    end: "The fitting room is on your left. Just let me know if you need another size.",
+  },
+  {
+    pt: "biblioteca", en: "library",
+    question: "What kind of book would you like to read?",
+    task: "Diga qual tipo de livro você quer ler.", hint: "I'd love a mystery book.",
+    accepts: /\b(?:books?|stor(?:y|ies)|comics?|fantasy|mystery|adventure|history|science|fiction|novels?|romance|poetry|sports)\b/,
+    followUp: "Would you like to read here or take the book home?",
+    help: "Vai ler aqui ou levar para casa?", example: "Can I take it home, please?",
+    finish: /\b(?:here|home|borrow|take it|library)\b/,
+    end: "Great choice! Enjoy your book.",
+  },
+  {
+    pt: "viagem", en: "travel",
+    question: "Good morning! Where would you like to go?",
+    task: "Imagine um destino para a viagem de trem.", hint: "A ticket to London, please.",
+    accepts: /\b(?:to|for|visit)\s+[a-z]+|\b(?:london|paris|new york|boston|lisbon|tokyo)\b/,
+    followUp: "Would you like a one-way ticket or a return ticket?",
+    help: "Só ida ou ida e volta?", example: "A return ticket, please.",
+    finish: /\b(?:one[- ]way|return|round[- ]trip|single)\b/,
+    end: "Here's your ticket. Have a great trip!",
+  },
 ];
 
 export function getPracticeSceneReply(message: string, previous: string, level: number) {
@@ -71,11 +101,17 @@ export function getPracticeSceneReply(message: string, previous: string, level: 
     return [header, prompt, english ? "" : next ? scene.help : scene.task, clue].filter(Boolean).join("\n");
   };
   if (start) return step(false);
-  if (/^(?:dica|help|hint|nao sei|i don't know|ajuda)$/.test(message)) return step(second, true);
+  if (/^(?:dica|help|hint|nao sei|i don't know|ajuda|nao entendi|o que (?:isso )?significa|como (?:eu )?respondo|what does (?:it|that) mean|pode repetir|repeat)$/.test(message)) {
+    return step(second, true) + (english ? "\n" + (second ? scene.help : scene.task) : "");
+  }
   if (/^(?:sair|parar|stop|exit|encerrar simulacao)$/.test(message)) {
     return english ? "Let's take a break. What should we practice next?" : "Pausa na simulação! O que vamos treinar agora?";
   }
-  if (second && scene.finish.test(message)) {
+  // A new study request must not be mistaken for a reply just because it
+  // contains a word from the menu or the current scene.
+  if (/^(?:como|qual|tradu[cz]\w*|o que|me explic\w*|explain|translate|what does|how do i say|corrij\w*|corrig\w*)\b/.test(message)) return;
+  const combined = (scene.en === "restaurant" || scene.en === "travel") && scene.accepts.test(message);
+  if ((second || combined) && scene.finish.test(message)) {
     return scene.end + (english ? " 😺 Now try the scene with a different answer." : " 😺 Cena completa! Tente de novo com outra resposta.");
   }
   if (!second && scene.accepts.test(message)) return step(true);

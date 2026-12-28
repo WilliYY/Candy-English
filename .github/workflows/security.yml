@@ -53,6 +53,9 @@ jobs:
       - name: Run mobile authentication tests
         run: npm run test:mobile-auth
 
+      - name: Check local Catty tutoring and conversation isolation
+        run: npx --no-install tsx scripts/catty-tutor-smoke.ts
+
       - name: Verify monitoring alert delivery and retry
         run: bash scripts/test-monitor-production.sh
 

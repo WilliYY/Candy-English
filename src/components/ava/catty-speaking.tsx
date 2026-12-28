@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Mic, Square, Volume2 } from "lucide-react";
-import { speakingFeedback, speakingTurns } from "@/lib/catty-speaking";
+import { assessSpeaking, speakingError, speakingIndex, speakingTurns } from "@/lib/catty-speaking";
 
 type LocalRecognizer = {
   processLocally: boolean; lang: string;
   onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-  onend: () => void; onerror: () => void;
+  onstart: () => void; onend: () => void; onerror: (event: { error: string }) => void;
   start(): void; stop(): void; abort(): void;
 };
 type Engine = { new(): LocalRecognizer; available?: (options: { langs: string[]; processLocally: true }) => Promise<string> };
-const style = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm font-semibold text-primary shadow-sm disabled:opacity-50";
+const style = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-background px-3 py-2 text-sm font-semibold text-primary shadow-sm hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
 
-export function CattySpeaking() {
-  const [index, setIndex] = useState(0);
+export function CattySpeaking({ initialIndex = 0 }: { initialIndex?: number }) {
+  const [index, setIndex] = useState(initialIndex);
+  const [focus, setFocus] = useState("");
   const [result, setResult] = useState("");
   const [mode, setMode] = useState<"idle" | "waiting" | "listening">("idle");
   const [playback, setPlayback] = useState("");
@@ -26,26 +27,39 @@ export function CattySpeaking() {
   const ownsSpeech = useRef(false);
   const busy = mode !== "idle";
 
+  const release = useCallback(() => {
+    sequence.current++;
+    cancel.current?.();
+    cancel.current = null;
+    stopListening.current = null;
+    if (url.current) URL.revokeObjectURL(url.current);
+    url.current = "";
+    if (ownsSpeech.current) window.speechSynthesis?.cancel();
+  }, []);
+
+  const discard = useCallback(() => {
+    release();
+    setPlayback("");
+    setFocus("");
+    setResult("");
+    setMode("idle");
+  }, [release]);
+
   useEffect(() => {
-    function release() {
-      sequence.current++;
-      cancel.current?.();
-      if (url.current) URL.revokeObjectURL(url.current);
-      if (ownsSpeech.current) window.speechSynthesis?.cancel();
-    }
-    function hide() {
-      if (!document.hidden) return;
-      release();
-      setPlayback("");
-      setMode("idle");
-    }
+    function hide() { if (document.hidden) discard(); }
     document.addEventListener("visibilitychange", hide);
     return () => { document.removeEventListener("visibilitychange", hide); release(); };
-  }, []);
+  }, [release, discard]);
+
+  function selectTurn(next: number) {
+    discard();
+    setIndex(next);
+  }
 
   function listen(text: string, rate: number) {
     const synth = window.speechSynthesis;
-    const voice = synth?.getVoices().find(item => item.localService && /^en[-_]/i.test(item.lang));
+    const voices = synth?.getVoices().filter(item => item.localService && /^en[-_]/i.test(item.lang));
+    const voice = voices?.find(item => /^en[-_]US$/i.test(item.lang)) ?? voices?.[0];
     if (!voice) {
       setResult("Não encontrei uma voz inglesa local. Ative uma voz em inglês no dispositivo ou leia o exemplo.");
       return;
@@ -56,18 +70,21 @@ export function CattySpeaking() {
     phrase.lang = voice.lang;
     phrase.rate = rate;
     ownsSpeech.current = true;
-    phrase.onend = phrase.onerror = () => { ownsSpeech.current = false; };
+    phrase.onend = () => { ownsSpeech.current = false; };
+    phrase.onerror = event => {
+      ownsSpeech.current = false;
+      if (event.error !== "canceled" && event.error !== "interrupted") {
+        setResult("Não consegui reproduzir esta voz. Você pode praticar lendo a frase.");
+      }
+    };
     synth.speak(phrase);
   }
 
   async function practice() {
     if (busy) return;
-    const token = ++sequence.current;
-    if (ownsSpeech.current) window.speechSynthesis?.cancel();
-    if (url.current) URL.revokeObjectURL(url.current);
-    setPlayback("");
+    discard();
+    const token = sequence.current;
     setMode("waiting");
-    setResult("");
     const current = () => token === sequence.current;
     const finish = () => {
       if (!current()) return;
@@ -75,7 +92,6 @@ export function CattySpeaking() {
       stopListening.current = null;
       setMode("idle");
     };
-    const denied = () => setResult("Não consegui usar o microfone. Confira a permissão ou pratique lendo a dica.");
     const browser = window as Window & { SpeechRecognition?: Engine; webkitSpeechRecognition?: Engine };
     const EngineClass = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     try {
@@ -87,22 +103,34 @@ export function CattySpeaking() {
         recognition.processLocally = true;
         if (!recognition.processLocally) throw new Error("LOCAL_ONLY");
         let answered = false;
-        const timer = window.setTimeout(() => recognition.stop(), 12_000);
+        let timer: number | undefined;
         cancel.current = () => { clearTimeout(timer); recognition.abort(); };
         stopListening.current = () => recognition.stop();
+        recognition.onstart = () => {
+          if (!current()) return;
+          timer = window.setTimeout(() => recognition.stop(), 12_000);
+          setMode("listening");
+        };
         recognition.onresult = event => {
           if (!current()) return;
           answered = true;
-          setResult(speakingFeedback(turn.line, event.results[0]?.[0]?.transcript ?? ""));
+          const feedback = assessSpeaking(turn.line, event.results[0]?.[0]?.transcript ?? "");
+          setResult(feedback.message);
+          setFocus(feedback.focus ?? "");
         };
-        recognition.onerror = () => { if (current()) { answered = true; denied(); } };
+        recognition.onerror = event => {
+          clearTimeout(timer);
+          if (!current()) return;
+          answered = true;
+          setResult(speakingError(event.error));
+          finish();
+        };
         recognition.onend = () => {
           clearTimeout(timer);
-          if (current() && !answered) setResult("Não ouvi a frase. Tente de novo.");
+          if (current() && !answered) setResult(speakingError("no-speech"));
           finish();
         };
         recognition.start();
-        setMode("listening");
         return;
       }
       // Never fall back to cloud dictation. A local recording is only for replay.
@@ -124,14 +152,21 @@ export function CattySpeaking() {
         url.current = URL.createObjectURL(event.data);
         setPlayback(url.current);
       };
-      recorder.onstop = () => { clearTimeout(timer); release(); finish(); };
-      recorder.onerror = () => { if (current()) denied(); stop(); };
+      recorder.onstop = () => {
+        clearTimeout(timer);
+        release();
+        if (current() && url.current) setResult("Ouça sua gravação e compare com o exemplo. O reconhecimento de palavras não está disponível neste aparelho.");
+        finish();
+      };
+      recorder.onerror = () => { if (current()) setResult(speakingError("audio-capture")); stop(); };
       recorder.start();
-      setResult("Este navegador não tem reconhecimento local em inglês. Ouça sua gravação e compare com o exemplo.");
+      setResult("Neste aparelho, você pode gravar e se ouvir. A comparação será feita por você.");
       setMode("listening");
-    } catch {
+    } catch (error) {
+      if (!current()) return;
       cancel.current?.();
-      if (current()) { denied(); finish(); }
+      setResult(speakingError(error instanceof Error ? error.name : "unknown"));
+      finish();
     }
   }
 
@@ -140,8 +175,15 @@ export function CattySpeaking() {
       <span>Conversa com a Catty</span><span>{index + 1} de {speakingTurns.length}</span>
     </div>
     <h1 className="text-2xl font-bold text-primary">Pratique sua pronúncia</h1>
+    <label className="block text-sm font-semibold text-primary">Situação
+      <select className="mt-1 block min-h-11 w-full rounded-xl border bg-background px-3 text-base font-normal"
+        value={turn.id} onChange={event => selectTurn(speakingIndex(event.target.value))}>
+        {speakingTurns.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+      </select>
+    </label>
     <div className="space-y-3 rounded-2xl bg-violet-50 p-4 text-violet-950">
       <p lang="en" className="text-lg font-medium">{turn.question}</p>
+      <p className="text-sm">{turn.questionMeaning}</p>
       <button className={style} type="button" disabled={busy} onClick={() => listen(turn.question, 1)}><Volume2 size={16}/>Ouvir a pergunta</button>
     </div>
     <div className="space-y-2"><p className="text-sm text-muted-foreground">Sua vez</p>
@@ -151,17 +193,24 @@ export function CattySpeaking() {
     </div>
     <p className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-950">{turn.tip}</p>
     <p className="text-sm text-muted-foreground">O microfone é opcional. Fale por até 12 segundos. O áudio fica neste dispositivo e é descartado ao trocar de frase ou sair. Quando disponível, o reconhecimento local confere as palavras, sem avaliar seu sotaque.</p>
-    <div className="flex flex-wrap justify-between gap-2">
-      <button className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 font-bold text-primary-foreground" type="button" disabled={mode === "waiting"} onClick={() => {
-        if (busy) stopListening.current?.(); else void practice();
-      }}>{busy ? <Square size={16}/> : <Mic size={16}/>}{mode === "waiting" ? "Preparando…" : busy ? "Parar" : "Praticar com microfone"}</button>
-      <button className={style} disabled={busy} type="button" onClick={() => {
-        sequence.current++; if (url.current) URL.revokeObjectURL(url.current); setPlayback(""); setResult("");
-        if (ownsSpeech.current) window.speechSynthesis?.cancel();
-        setIndex((index + 1) % speakingTurns.length);
-      }}>{index === speakingTurns.length - 1 ? "Recomeçar" : "Próxima frase"}<ArrowRight size={16}/></button>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <button className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 font-bold text-primary-foreground" type="button" onClick={() => {
+        if (mode === "waiting") discard();
+        else if (busy) stopListening.current?.();
+        else void practice();
+      }}>{busy ? <Square size={16}/> : <Mic size={16}/>}{mode === "waiting" ? "Cancelar" : busy ? "Parar" : "Praticar com microfone"}</button>
+      {mode === "listening" && <button className={style} type="button" onClick={discard}>Descartar</button>}
+      <button className={style} type="button" onClick={() => selectTurn((index + 1) % speakingTurns.length)}>
+        {index === speakingTurns.length - 1 ? "Recomeçar" : "Próxima frase"}<ArrowRight size={16}/>
+      </button>
     </div>
-    <p aria-live="polite" className="text-sm font-semibold">{result}</p>
+    <div role="status" aria-live="polite" className="space-y-2 text-sm font-semibold">
+      {busy && <p>{mode === "waiting" ? "Preparando o microfone…" : "Gravando… Fale agora."}</p>}
+      {result && <p>{result}</p>}
+    </div>
+    {focus && <button className={style} type="button" disabled={busy} onClick={() => listen(focus, 0.72)}>
+      <Volume2 size={16}/>Ouvir só esse trecho
+    </button>}
     {playback && <audio aria-label="Sua gravação local" controls controlsList="nodownload" className="w-full" src={playback}/>}
   </section>;
 }

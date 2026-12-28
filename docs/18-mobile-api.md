@@ -340,3 +340,11 @@ abre `/ava/pronuncia` no navegador sem enviar credenciais na URL. Pode exigir
 autenticação web. Os atalhos e o painel nativo dependem de uma versão nova.
 O login aceita o retorno às rotas locais exatas `/ava/pronuncia` e
 `/ava/catty-professor`. As verificações de perfil continuam na página de destino.
+
+O chat mantém os mesmos campos, inclusive para versões já instaladas. Os
+novos atalhos de vocabulário e gramática e as simulações adicionais são
+atalhos de texto. Uma resposta de prática de pronúncia pode começar com
+`Pronúncia · hotel` ou `Pronunciation · hotel`. O app confere o identificador
+na lista de lições e monta o link interno `/ava/pronuncia?practice=hotel`.
+O site preserva o exercício válido na volta do login. Não há URL recebida
+como comando nem compartilhamento da sessão nativa com o navegador.

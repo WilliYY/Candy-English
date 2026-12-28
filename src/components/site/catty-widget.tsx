@@ -1,5 +1,7 @@
 "use client";
 
+import { speakingTurns } from "@/lib/catty-speaking";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -113,6 +115,11 @@ const quickReplyIcons = {
   pencil: PencilLine,
   practice: GraduationCap,
 } satisfies Record<QuickReply["icon"], typeof BookOpen>;
+
+function speakingExercise(text: string) {
+  const id = /^(?:Pronúncia|Pronunciation) · ([a-z]+)(?:\n|$)/.exec(text)?.[1];
+  return id && speakingTurns.find(turn => turn.id === id);
+}
 
 function readReply(payload: unknown) {
   if (typeof payload !== "object" || payload === null) {
@@ -1149,6 +1156,7 @@ export function CattyWidget({ sessionUser = null }: CattyWidgetProps) {
             {canUseCattyChat ? (
               messages.map((message, index) => {
                 const canFeedback = message.from === "catty" && Boolean(message.id);
+                const exercise = message.from === "catty" && speakingExercise(message.text);
                 const messageStatus = message.id
                   ? feedbackStatus[message.id]
                   : undefined;
@@ -1174,6 +1182,13 @@ export function CattyWidget({ sessionUser = null }: CattyWidgetProps) {
                     >
                       {message.text}
                     </p>
+                    {exercise && (
+                      <Link href={"/ava/pronuncia?practice=" + exercise.id}
+                        className="mt-1 inline-flex items-center gap-2 rounded-lg border border-primary/20 bg-violet-50 px-3 py-2 text-sm font-semibold text-primary hover:bg-violet-100"
+                        onClick={() => setOpen(false)}>
+                        Praticar pronúncia · {exercise.title}
+                      </Link>
+                    )}
 
                     {canFeedback ? (
                       <div className="mt-1 flex flex-wrap items-center gap-1 pl-2 text-[0.68rem] text-muted-foreground">
@@ -1310,7 +1325,7 @@ export function CattyWidget({ sessionUser = null }: CattyWidgetProps) {
               <summary className="cursor-pointer py-2 font-semibold text-primary">Praticar com a Catty</summary>
               <div className="flex flex-wrap gap-2 pb-3">
                 <Link className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white" href="/ava/pronuncia" onClick={() => setOpen(false)}>Pronúncia</Link>
-                {sessionUser?.role === "STUDENT" && ["Revisar", "Meu progresso", "Desafio da semana", "Simular restaurante", "Simular aeroporto", "Simular hotel", "Simular entrevista", "Simular cotidiano"].map(text =>
+                {sessionUser?.role === "STUDENT" && ["Dicionário", "Gramática", "Revisar", "Meu progresso", "Desafio da semana", "Simular restaurante", "Simular aeroporto", "Simular hotel", "Simular entrevista", "Simular cotidiano", "Simular compras", "Simular biblioteca", "Simular viagem"].map(text =>
                   <button type="button" key={text} className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold text-primary" disabled={isThinking || !canUseCattyChat} onClick={event => {
                     event.currentTarget.closest("details")?.removeAttribute("open");
                     void sendMessage(text);

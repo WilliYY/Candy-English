@@ -22,9 +22,11 @@ type PersistCattyExchangeInput = {
   userMessage: string;
 };
 
-function normalizeStoredText(text: string) {
+function normalizeStoredText(text: string, preserveLines = false) {
   return text
-    .replace(/\s+/g, " ")
+    .replace(/\r\n?/g, "\n")
+    .replace(preserveLines ? /[^\S\n]+/g : /\s+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, CATTY_HISTORY_MESSAGE_MAX_LENGTH);
 }
@@ -103,7 +105,9 @@ export async function persistCattyExchange({
   userMessage,
 }: PersistCattyExchangeInput) {
   const cleanUserMessage = normalizeStoredText(userMessage);
-  const cleanCattyReply = normalizeStoredText(cattyReply);
+  // Keep the prompt and the hint separate on reload. Speaking links also
+  // require an exact first line containing a known exercise identifier.
+  const cleanCattyReply = normalizeStoredText(cattyReply, true);
 
   if (!cleanUserMessage || !cleanCattyReply) {
     return;

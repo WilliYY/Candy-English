@@ -295,8 +295,23 @@ Não habilite um modelo sem verificar acesso e custo. As tarifas em
 `src/lib/catty-pricing.ts` devem ser revistas com a tabela oficial da OpenAI
 quando os modelos mudarem. O roteiro de avaliação está em `catty-model-eval.md`.
 
-Em **Praticar com a Catty**, a prática de pronúncia tem seis diálogos com
+Em **Praticar com a Catty**, a prática de pronúncia tem 12 diálogos com
 dicas por frase. O navegador pode reproduzir o exemplo normal ou lento com
 voz inglesa instalada e conferir palavras com reconhecimento local. Onde este
 não estiver disponível, o aluno pode gravar até 12 segundos para ouvir a própria
 fala. Não há avaliação fonética nem envio de áudio à IA.
+
+## Tutoria bilíngue no AVA
+
+O chat web e o app usam o mesmo `getTutorReply` depois das verificações de
+segurança e de tarefa. A Catty interpreta perguntas de vocabulário, pedidos de
+explicação, contraste, pronúncia e continuação. Só transforma uma correção
+quando a frase correspondente apareceu na resposta da tutora no histórico
+da própria conta e tarefa. Trocar de assunto interrompe a retomada. O nível
+orienta exemplos e desafios. A indicação de faixa etária é local e a data
+de nascimento não entra na solicitação ao provedor.
+
+As respostas reconhecidas usam material local. A prática dirigida inclui
+oito simulações de texto. Veja os exemplos, limites e testes em
+[`catty-practice.md`](catty-practice.md). As conversas privadas do WhatsApp
+e o bom-dia do grupo continuam com controles independentes.

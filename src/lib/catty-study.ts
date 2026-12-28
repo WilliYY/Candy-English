@@ -48,6 +48,14 @@ function orderReply(message: string, turns: string[], level: number) {
   const quantity = message.match(/^(?:e (?:se (?:for|forem|fosse|fossem)|com|para)|what (?:if (?:i want|i wanted|there were)|about)|how about) (dois|duas|two|2|tres|three|3)(?: em ingles)?$/);
   const polite = /^(?:e )?(?:(?:de um jeito )?mais (?:educado|formal|gentil)|more politely)$/.test(message);
   const initial = /^(?:como (?:eu )?(?:peco|pedir|pediria)|how (?:do|can) i order) (?:um |uma |a |an )?(?:cafe|coffee|cha|tea|agua|water|suco de laranja|orange juice|sanduiche|sandwich)(?: em ingles)?$/.test(message);
+  const direct = message.match(/^(?:como (?:eu )?(?:peco|pedir|pediria|posso pedir)|how (?:do|can) i order) (dois|duas|two|2|tres|three|3) (cafes|coffees|chas|teas|copos de agua|glasses of water|sanduiches|sandwiches|sucos de laranja|orange juices)(?: em ingles)?$/);
+  if (direct) {
+    const amount = /^(?:three|tres|3)$/.test(direct[1]) ? "three" : "two";
+    const item = /^(?:cafes|coffees)$/.test(direct[2]) ? "coffees" : /^(?:chas|teas)$/.test(direct[2]) ? "teas" :
+      /water|agua/.test(direct[2]) ? "glasses of water" : /laranja|orange/.test(direct[2]) ? "orange juices" : "sandwiches";
+    return "“Could I have " + amount + " " + item + ", please?” " +
+      (message.startsWith("how") ? "Try changing the number." : "Para levar, acrescente “to go” antes de “please”.");
+  }
   if (!quantity && !polite && !initial) return;
   const order = lastOrder(initial ? [message] : turns);
   if (!order) return;

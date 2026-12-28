@@ -35,6 +35,8 @@ export type CattySessionContext = {
   firstName?: string;
   role?: "ADMIN" | "TEACHER" | "STUDENT";
   studentLevel?: string;
+  /** Local teaching only. Never included in the provider context. */
+  youngLearner?: boolean;
 };
 
 export type CattyIntent =
@@ -434,18 +436,7 @@ function hasCodeApiRequest(text: string, context?: CattyPageContext) {
     return false;
   }
 
-  return hasAny(normalized, [
-    "api",
-    "backend",
-    "codigo",
-    "code",
-    "endpoint",
-    "javascript",
-    "programa",
-    "programar",
-    "python",
-    "typescript",
-  ]);
+  return /\b(?:apis?|backend|codigos?|code|endpoint|javascript|programa|programar|python|typescript)\b/.test(normalized);
 }
 
 function hasCandyXpSignal(text: string, context?: CattyPageContext) {
@@ -453,15 +444,7 @@ function hasCandyXpSignal(text: string, context?: CattyPageContext) {
 
   return (
     isCandyXpContext(context) ||
-    hasAny(normalized, [
-      "badge",
-      "candy xp",
-      "conquista",
-      "missao",
-      "nivel",
-      "progresso",
-      "xp",
-    ])
+    /\b(?:badges?|xp|conquistas?|missao|missoes|nivel|progresso)\b/.test(normalized)
   );
 }
 
@@ -2448,6 +2431,13 @@ function buildCorrectionEnglishTip(
   const subject = getCorrectionSubject(correction);
   const errorWord = extractCorrectionErrorWord(correction.explanation);
 
+  switch (correction.rule) {
+    case "duration with for": return "Use for with a length of time and since with a starting point.";
+    case "present continuous": return "For an action happening now, use be and a verb ending in -ing.";
+    case "article by sound": return "Choose a or an by the first sound of the next word.";
+    case "first conditional": return "For a likely future event, use the present after if and will in the result.";
+  }
+
   if (normalizedRule.includes("agree without be")) {
     return "agree is a verb; do not add am, is or are before it.";
   }
@@ -2611,7 +2601,7 @@ function buildCorrectionPlan(input: {
   };
 }
 
-function buildCommonEnglishCorrectionPlan(
+export function buildCommonEnglishCorrectionPlan(
   text: string,
 ): CattyGrammarCorrectionPlan | undefined {
   const rawCandidate = getCorrectionCandidateText(text);
@@ -2630,6 +2620,52 @@ function buildCommonEnglishCorrectionPlan(
     hasAny(normalized, ["answer", "api", "code", "homework", "translate"])
   ) {
     return undefined;
+  }
+
+  // Limit transformations to unambiguous structures. Avoid guessing from the
+  // first letter of an unfamiliar word (hour and university are exceptions).
+  const duration = sentence.match(/^((?:I|you|we|they) have|(?:she|he|it) has) ((?:lived|worked|studied|been|played|waited|stayed|known)(?: [a-z'-]+){0,5}) since ((?:one|two|three|four|five|six|seven|eight|nine|ten|a|\d{1,3}) (?:years?|months?|weeks?|days?|hours?|minutes?))$/i);
+  if (duration && !hasQuestionMark) {
+    return buildCorrectionPlan({
+      correctedSentence: formatCorrectionSentence(duration[1] + " " + duration[2] + " for " + duration[3]),
+      explanation: "Use for para uma duração e since para o ponto de início.",
+      question: "How long have you studied English?",
+      rule: "duration with for",
+    });
+  }
+  const ongoing = sentence.match(/^(I am|(?:you|we|they) are|(?:he|she|it) is) (study|read|play|work|watch|eat|listen|cook|walk|write|dance|run|swim|make)((?: [a-z'-]+){0,4} (?:right now|now|at the moment))$/i);
+  if (ongoing && !hasQuestionMark) {
+    const verb = ongoing[2].toLowerCase();
+    const stem = verb === "run" ? "runn" : verb === "swim" ? "swimm" : verb.replace(/e$/, "");
+    return buildCorrectionPlan({
+      correctedSentence: formatCorrectionSentence(ongoing[1] + " " + stem + "ing" + ongoing[3]),
+      explanation: "Para uma ação em andamento, combine am, is ou are com o verbo terminado em -ing.",
+      question: "What are you doing now?",
+      rule: "present continuous",
+    });
+  }
+  const article = sentence.match(/^((?:I|you|we|they) (?:have|want|need|see|bought)|(?:she|he) (?:has|wants|needs|sees|bought)|it is|this is|that is) (a|an) ([a-z]+)$/i);
+  if (article && !hasQuestionMark) {
+    const noun = article[3].toLowerCase();
+    const expected = /^(?:umbrella|apple|orange|egg|elephant|hour|idea|artist|uncle|aunt|animal|airport|eraser|island|owl|answer)$/.test(noun)
+      ? "an" : /^(?:university|uniform|book|car|dog|cat|house|school|teacher|bag|bike|table|ball|pencil|sandwich|hotel)$/.test(noun) ? "a" : "";
+    if (expected && expected !== article[2].toLowerCase()) {
+      return buildCorrectionPlan({
+        correctedSentence: formatCorrectionSentence(article[1] + " " + expected + " " + noun),
+        explanation: "O som inicial é que conta. Use an antes de som de vogal e a antes de som de consoante.",
+        question: "Can you give me another example?",
+        rule: "article by sound",
+      });
+    }
+  }
+  const condition = sentence.match(/^if (I|we|you|they) will (see|meet|find|finish|go|arrive|pass|win|have|study|play)((?: [a-z'-]+){0,4}),? (I|we|you|they|she|he) will ([a-z'-]+(?: [a-z'-]+){0,5})$/i);
+  if (condition && !hasQuestionMark) {
+    return buildCorrectionPlan({
+      correctedSentence: formatCorrectionSentence("If " + condition[1] + " " + condition[2] + condition[3] + ", " + condition[4] + " will " + condition[5]),
+      explanation: "Para uma condição possível no futuro, use o presente depois de if. Deixe will para o resultado.",
+      question: "What will you do if it rains?",
+      rule: "first conditional",
+    });
   }
 
   let match = sentence.match(
@@ -4325,6 +4361,10 @@ function hasRecentContext(history: CattyMessage[], currentText: string) {
 
 function hasHomeworkPrompt(text: string) {
   const normalized = normalizeText(text);
+
+  // A request for the interrogative form is not an assignment by itself.
+  // Keep this whole-message exception narrow and never override the page guard.
+  if (/^(?:e )?(?:se (?:for|fosse) (?:uma )?pergunta|(?:em )?forma de pergunta|como (?:fica|seria) (?:em |uma )?pergunta|make it a question|as a question|what about a question)[?!.]*$/.test(normalized)) return false;
 
   return (
     hasAny(normalized, [
@@ -6041,6 +6081,7 @@ export function buildCattyResponsePlan(
   const advancedWordMeaning = buildCattyAdvancedWordMeaningPlan(text);
   const correction = buildCommonEnglishCorrectionPlan(text);
   const protectedTask = isHomeworkContext(context) || hasHomeworkPrompt(text) ||
+    /\b(?:homeworks?|assignment|dever de casa|licao de casa|prova|gabarito|atividade avaliativa)\b/.test(normalizeText(text)) ||
     intent === "ready_answer_request" || intent === "homework_hint" || intent === "code_api_request";
   const studyReply = protectedTask ? undefined :
     getCattyStudyReply(text, studyHistory, sessionContext?.studentLevel);

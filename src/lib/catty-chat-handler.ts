@@ -30,6 +30,7 @@ import { CATTY_STUDY_HISTORY_LIMIT } from "@/lib/catty-study";
 import { recordCattyUsage } from "@/lib/catty-usage";
 import { budgetedCattyFetch } from "./catty-budget";
 import { getCattyPracticeTurn } from "./catty-practice";
+import { getTutorReply } from "./catty-tutor";
 import { readBoundedJson } from "@/lib/catty-whatsapp/domain";
 import {
   CATTY_CHAT_LIMITS,
@@ -474,7 +475,9 @@ async function getCattySessionContext(input: {
     if (profile?.level) {
       context.studentLevel = profile.level;
     }
-    return { context, eligible: canUseCattyGpt(input.role, profile?.birthDate) };
+    const eligible = canUseCattyGpt(input.role, profile?.birthDate);
+    context.youngLearner = Boolean(profile?.birthDate && !eligible);
+    return { context, eligible };
   } catch {
     console.warn("Catty student level context failed.");
   }
@@ -774,8 +777,10 @@ export async function handleCattyChatRequest(
     sessionContext,
     studyHistory,
   );
-  if (user.role === "STUDENT" && !responsePlan.protectedTask) {
-    const reply = await studentPractice(user.id, message, previous.persisted ? studyHistory : [], sessionContext.studentLevel ?? undefined);
+  if (!responsePlan.protectedTask) {
+    const trustedHistory = previous.persisted ? studyHistory : [];
+    const reply = getTutorReply(message, trustedHistory, sessionContext, responsePlan)
+      ?? (user.role === "STUDENT" ? await studentPractice(user.id, message, trustedHistory, sessionContext.studentLevel) : undefined);
     if (reply && !unsafeCattyContent(reply)) {
       const exchange = await persistCattyExchangeSafely({
         cattyReply: reply, context, source: "FALLBACK", userId: user.id, userMessage: message,
