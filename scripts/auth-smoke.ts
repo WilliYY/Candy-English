@@ -124,6 +124,20 @@ async function assertCattyChatAccess(
   userId: string,
 ) {
   const area = role.toLowerCase();
+  for (const [path, marker, allowed] of [
+    ["/ava/pronuncia", "Pratique sua pron", true],
+    ["/ava/catty-professor", "Progresso individual", role !== "STUDENT"],
+    ["/ava/rotina", "Uso da Catty", role === "ADMIN"],
+  ] as const) {
+    const page = await fetch(buildUrl(path), { headers: { cookie }, redirect: "manual" });
+    const html = await page.text();
+    assertNoServerException(path, page, html);
+    if (allowed
+      ? page.status !== 200 || !html.includes(marker)
+      : ![303, 307, 308, 403].includes(page.status) || html.includes(marker)) {
+      throw new Error(`Catty em ${path} com acesso inesperado para ${role}, HTTP ${page.status}.`);
+    }
+  }
   const marker = `codex-catty-smoke-${runId}-${area}`;
 
   await prisma.cattyConversation.create({

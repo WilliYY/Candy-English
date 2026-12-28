@@ -4,6 +4,8 @@ const AVA_CALLBACK_PATHS = new Set([
   "/ava/escolha",
   "/ava/secretaria",
   "/ava/rotina",
+  "/ava/pronuncia",
+  "/ava/catty-professor",
   "/ava/student",
   "/ava/teacher",
 ]);

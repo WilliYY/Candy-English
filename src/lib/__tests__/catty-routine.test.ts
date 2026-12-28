@@ -17,6 +17,11 @@ test("Rotina usa o dia de São Paulo e valida datas sem normalizar dias inexiste
 test("Login preserva o destino e a data da Rotina sem aceitar origem externa", () => {
   assert.equal(getSafeAvaCallbackUrl("/ava/rotina?date=2026-09-12"), "/ava/rotina?date=2026-09-12");
   assert.equal(getSafeAvaCallbackUrl("https://example.com/ava/rotina"), "/ava");
+  for (const path of ["/ava/pronuncia", "/ava/catty-professor"]) {
+    assert.equal(getSafeAvaCallbackUrl(path), path);
+    assert.equal(getSafeAvaCallbackUrl("https://example.com" + path), "/ava");
+    assert.equal(getSafeAvaCallbackUrl(path + "/extra"), "/ava");
+  }
 });
 
 test("Rotina não inventa agendamentos e distingue pausa de manutenção", () => {

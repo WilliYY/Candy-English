@@ -338,3 +338,5 @@ O contrato do chat permanece compatível. Agora também aceita os comandos de
 ADMIN ou TEACHER. Parâmetros e retorno em `catty-professor.md`. O atalho de voz
 abre `/ava/pronuncia` no navegador sem enviar credenciais na URL. Pode exigir
 autenticação web. Os atalhos e o painel nativo dependem de uma versão nova.
+O login aceita o retorno às rotas locais exatas `/ava/pronuncia` e
+`/ava/catty-professor`. As verificações de perfil continuam na página de destino.
