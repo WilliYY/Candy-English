@@ -27,6 +27,8 @@ import {
   pickCattyLearningFallbackReply,
 } from "@/lib/catty-learning";
 import { pickCattyScenarioFallbackReply } from "@/lib/catty-scenarios";
+import { CATTY_STUDY_HISTORY_LIMIT } from "@/lib/catty-study";
+import { recordCattyUsage } from "@/lib/catty-usage";
 import {
   applyCattyUserMemoryToFallbackReply,
   getCattyUserMemoryContext,
@@ -401,6 +403,7 @@ async function requestOpenAiCattyReply(input: string, plan: CattyResponsePlan) {
         instructions: CATTY_SYSTEM_PROMPT,
         max_output_tokens: 280,
         model,
+        store: false,
       }),
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -417,6 +420,7 @@ async function requestOpenAiCattyReply(input: string, plan: CattyResponsePlan) {
     }
 
     const data = (await response.json()) as unknown;
+    recordCattyUsage("openai", model, data);
     const reply = cleanAiReply(extractOpenAiResponseText(data), plan);
 
     return reply ? { reply, source: "openai" as const } : null;
@@ -472,6 +476,7 @@ async function requestGeminiCattyReply(input: string, plan: CattyResponsePlan) {
     }
 
     const data = (await response.json()) as unknown;
+    recordCattyUsage("gemini", model, data);
     const reply = cleanAiReply(extractGeminiResponseText(data), plan);
 
     return reply ? { reply, source: "gemini" as const } : null;
@@ -513,41 +518,6 @@ function removeCurrentMessageFromClientHistory(
   }
 
   return history;
-}
-
-function normalizeHistoryKey(message: CattyMessage) {
-  return `${message.from}:${message.text.replace(/\s+/g, " ").trim().toLowerCase()}`;
-}
-
-function mergeCattyHistory(input: {
-  clientHistory: CattyMessage[];
-  currentMessage: string;
-  storedHistory: CattyMessage[];
-}) {
-  const clientHistory = removeCurrentMessageFromClientHistory(
-    input.clientHistory,
-    input.currentMessage,
-  );
-  const merged = [...input.storedHistory, ...clientHistory]
-    .map((message) => ({
-      from: message.from,
-      text: message.text.replace(/\s+/g, " ").trim(),
-    }))
-    .filter((message) => message.text.length > 0);
-  const seen = new Set<string>();
-  const dedupedNewestFirst = [...merged].reverse().filter((message) => {
-    const key = normalizeHistoryKey(message);
-
-    if (seen.has(key)) {
-      return false;
-    }
-
-    seen.add(key);
-
-    return true;
-  });
-
-  return dedupedNewestFirst.reverse().slice(-CATTY_AI_CONTEXT_LIMIT);
 }
 
 function toStoredReplySource(
@@ -635,20 +605,17 @@ async function getHistoryForCatty(input: {
   try {
     const storedHistory = await getCattyConversationMessages({
       context: input.context,
-      take: CATTY_AI_CONTEXT_LIMIT,
+      take: CATTY_STUDY_HISTORY_LIMIT,
       userId: input.userId,
     });
 
-    return mergeCattyHistory({
-      clientHistory: fallbackHistory,
-      currentMessage: input.message,
-      storedHistory,
-    });
+    // The persisted conversation is scoped to the signed-in user and task.
+    // Repeated attempts are meaningful. Never deduplicate them by text.
+    if (storedHistory.length) return storedHistory;
   } catch {
     console.warn("Catty history load failed; using client context.");
-
-    return fallbackHistory.slice(-CATTY_AI_CONTEXT_LIMIT);
   }
+  return fallbackHistory.slice(-CATTY_AI_CONTEXT_LIMIT);
 }
 
 async function persistCattyExchangeSafely(input: {
@@ -856,12 +823,13 @@ export async function handleCattyChatRequest(
     );
   }
 
-  const cattyHistory = await getHistoryForCatty({
+  const studyHistory = await getHistoryForCatty({
     clientHistory: history,
     context,
     message,
     userId: user.id,
   });
+  const cattyHistory = studyHistory.slice(-CATTY_AI_CONTEXT_LIMIT);
   const sessionContext = await getCattySessionContext({
     email: user.email,
     name: user.name,
@@ -873,6 +841,7 @@ export async function handleCattyChatRequest(
     context,
     cattyHistory,
     sessionContext,
+    studyHistory,
   );
   const learningContext = await getCattyLearningContextSafely({
     intent: responsePlan.intent,
@@ -906,6 +875,7 @@ export async function handleCattyChatRequest(
     message,
     plan: responsePlan,
     reply:
+      (responsePlan.localStudy ? responsePlan.fallbackReply : null) ??
       pickCattyLearningFallbackReply(responsePlan, learningContext, message) ??
       (scenarioFallbackReply ? sanitizeCattyReply(scenarioFallbackReply) : null) ??
       responsePlan.fallbackReply,
@@ -923,7 +893,9 @@ export async function handleCattyChatRequest(
   const sources: CattyAiSource[] = shouldUseOpenAiForCatty(message)
     ? ["openai", "gemini"]
     : ["gemini"];
-  const aiReply = await requestCattyAiReply(input, responsePlan, sources);
+  const aiReply = responsePlan.localStudy
+    ? null
+    : await requestCattyAiReply(input, responsePlan, sources);
 
   if (!aiReply) {
     const persistedExchange = await persistCattyExchangeSafely({

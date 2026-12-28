@@ -1,4 +1,5 @@
 import { CATTY_ALLOWED_EMOJIS } from "./catty-personality";
+import { cattyTeachingGuide, getCattyStudyReply } from "./catty-study";
 import {
   formatCattyArtifactPromptContext,
   pickCattyArtifactForContext,
@@ -131,6 +132,7 @@ export type CattyQuestionPracticePlan = {
 };
 
 export type CattyResponsePlan = {
+  localStudy?: boolean;
   advancedWordMeaning?: CattyAdvancedWordMeaningPlan;
   confidence: "high" | "medium" | "low";
   correction?: CattyGrammarCorrectionPlan;
@@ -1095,6 +1097,20 @@ const pluralPracticeWords: Record<string, string> = {
   dog: "dogs",
   game: "games",
   movie: "movies",
+  pen: "pens",
+  pencil: "pencils",
+  friend: "friends",
+  brother: "brothers",
+  sister: "sisters",
+  student: "students",
+  teacher: "teachers",
+  class: "classes",
+  child: "children",
+  sandwich: "sandwiches",
+  box: "boxes",
+  day: "days",
+  question: "questions",
+  lesson: "lessons",
 };
 
 const pastVerbMap: Record<string, string> = {
@@ -2431,6 +2447,14 @@ function buildCorrectionEnglishTip(
   const subject = getCorrectionSubject(correction);
   const errorWord = extractCorrectionErrorWord(correction.explanation);
 
+  if (normalizedRule.includes("agree without be")) {
+    return "agree is a verb; do not add am, is or are before it.";
+  }
+
+  if (normalizedRule.includes("hunger/thirst/sleep")) {
+    return "use be with hungry, thirsty or sleepy to describe how someone feels.";
+  }
+
   if (normalizedRule.includes("i likes")) {
     return "with I, use like without -s.";
   }
@@ -2448,7 +2472,7 @@ function buildCorrectionEnglishTip(
   }
 
   if (normalizedRule.includes("years old")) {
-    return "for age, use I am.";
+    return `for age, use ${subject} ${subject === "i" ? "am" : ["he", "she", "it"].includes(subject) ? "is" : "are"}.`;
   }
 
   if (normalizedRule.includes("yesterday")) {
@@ -2571,7 +2595,7 @@ function buildCorrectionPlan(input: {
     correctedSentence: input.correctedSentence,
     englishTip,
     explanation: input.explanation,
-    homeworkExplanation: `Use essa estrutura parecida: ${input.correctedSentence} ${portugueseTip}`,
+    homeworkExplanation: `Pista: ${englishTip} ${portugueseTip} Revise sua tentativa e aplique a regra no exercicio.`,
     portugueseTip,
     prompt: [
       `Erro comum detectado: ${input.rule}.`,
@@ -2591,7 +2615,11 @@ function buildCommonEnglishCorrectionPlan(
 ): CattyGrammarCorrectionPlan | undefined {
   const rawCandidate = getCorrectionCandidateText(text);
   const hasQuestionMark = /\?\s*$/.test(rawCandidate);
-  const sentence = cleanCorrectionSentence(rawCandidate);
+  const sentence = cleanCorrectionSentence(rawCandidate)
+    .replace(/\bI['’]m\b/gi, "I am")
+    .replace(/\b(you|we|they)['’]re\b/gi, "$1 are")
+    .replace(/\b(he|she|it)['’]s\b/gi, "$1 is")
+    .replace(/\b(I|you|we|they)['’]ve\b/gi, "$1 have");
   const normalized = normalizeText(sentence);
   const tokens = getWordTokens(sentence);
 
@@ -2603,7 +2631,67 @@ function buildCommonEnglishCorrectionPlan(
     return undefined;
   }
 
-  let match = sentence.match(/^i\s+likes\s+(.+)$/i);
+  let match = sentence.match(
+    /^(i|you|we|they|he|she|it)\s+(?:am|is|are)\s+(not\s+)?agree(?:\s+(.+))?$/i,
+  );
+  if (match && !hasQuestionMark) {
+    const subject = formatEnglishSubject(match[1] ?? "I", "start");
+    const thirdPerson = /^(he|she|it)$/i.test(subject);
+    const verb = match[2]
+      ? `${thirdPerson ? "does" : "do"} not agree`
+      : thirdPerson ? "agrees" : "agree";
+
+    return buildCorrectionPlan({
+      correctedSentence: formatCorrectionSentence(
+        `${subject} ${verb}${match[3] ? ` ${match[3]}` : ""}`,
+      ),
+      explanation: "O erro esta em be + agree: agree ja e verbo e nao precisa de am, is ou are.",
+      question: "Can you say it again?",
+      rule: "agree without be",
+    });
+  }
+
+  match = sentence.match(
+    /^(i|you|we|they|he|she|it)\s+(?:(?:am|is|are)\s+with\s+(hunger|thirst|sleep)|(?:have|has)\s+(hunger|thirst))$/i,
+  );
+  if (match && !hasQuestionMark) {
+    const subject = formatEnglishSubject(match[1] ?? "I", "start");
+    const be = /^i$/i.test(subject) ? "am" : /^(he|she|it)$/i.test(subject) ? "is" : "are";
+    const feeling = normalizeText(match[2] ?? match[3] ?? "hunger");
+    const adjective = feeling === "hunger" ? "hungry" : feeling === "thirst" ? "thirsty" : "sleepy";
+
+    return buildCorrectionPlan({
+      correctedSentence: formatCorrectionSentence(`${subject} ${be} ${adjective}`),
+      explanation: `O erro esta em ${feeling}: para essa sensacao, usamos be + ${adjective}.`,
+      question: "Can you say it again?",
+      rule: "hunger/thirst/sleep -> be + adjective",
+    });
+  }
+
+  match = sentence.match(
+    /^(i|you|we|they|he|she|it|my\s+(?:brother|sister|mother|father))\s+(?:have|has)(?:\s+got)?\s+(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[ -](?:one|two|three|four|five|six|seven|eight|nine))?)\s+years?(?:\s+old)?$/i,
+  );
+  if (match && !hasQuestionMark) {
+    const subject = formatEnglishSubject(match[1] ?? "I", "start");
+    const be = /^i$/i.test(subject) ? "am" : /^(he|she|it|my\s)/i.test(subject) ? "is" : "are";
+    const age = match[2] ?? "";
+    const years = /^(1|one)$/i.test(age) ? "year" : "years";
+
+    return buildCorrectionPlan({
+      correctedSentence: formatCorrectionSentence(`${subject} ${be} ${age} ${years} old`),
+      explanation: `O erro esta em have/has: para idade, usamos ${subject} ${be}.`,
+      question: "Can you say it again?",
+      rule: /^i$/i.test(subject)
+        ? "I have years old -> I am years old"
+        : /^(he|she)$/i.test(subject)
+          ? "she/he has years old -> is years old"
+          : /^my\s/i.test(subject)
+            ? "family member have years old -> is years old"
+            : "age with years old uses be",
+    });
+  }
+
+  match = sentence.match(/^i\s+likes\s+(.+)$/i);
   if (hasQuestionMark) {
     match = sentence.match(/^(she|he)\s+likes?\s+(.+)$/i);
     if (match) {
@@ -3112,6 +3200,10 @@ function buildCommonEnglishCorrectionPlan(
     const quantity = normalizeText(match[1] ?? "two");
     const noun = normalizeText(match[2] ?? "");
 
+    if (!pluralPracticeWords[noun] || Number(quantity) === 1) {
+      return undefined;
+    }
+
     return buildCorrectionPlan({
       correctedSentence: formatCorrectionSentence(
         `I have ${quantity} ${pluralizePracticeWord(noun)}`,
@@ -3128,6 +3220,10 @@ function buildCommonEnglishCorrectionPlan(
   if (match) {
     const quantity = normalizeText(match[1] ?? "many");
     const noun = normalizeText(match[2] ?? "");
+
+    if (!pluralPracticeWords[noun]) {
+      return undefined;
+    }
 
     return buildCorrectionPlan({
       correctedSentence: formatCorrectionSentence(
@@ -5258,9 +5354,7 @@ function buildGrammarCorrectionFallbackReply(
   const normalizedRule = normalizeText(correction.rule);
 
   if (isHomeworkContext(context)) {
-    return `Pss pss, se isso for homework, eu nao dou gabarito final 🐾 Mas a estrutura parecida e: Better: ${formatBilingualCorrectedSentence(
-      correction.correctedSentence,
-    )} English tip: ${correction.englishTip} Em portugues: ${correction.portugueseTip} Agora tente aplicar esse padrao no seu exercicio.`;
+    return `Pss pss, vamos por pistas 🐾 English tip: ${correction.englishTip} Em portugues: ${correction.portugueseTip} Agora revise sua tentativa e aplique esse padrao no seu exercicio.`;
   }
 
   const reaction = normalizedRule.includes("years old")
@@ -5940,10 +6034,15 @@ export function buildCattyResponsePlan(
   context?: CattyPageContext,
   history: CattyMessage[] = [],
   sessionContext?: CattySessionContext,
+  studyHistory: CattyMessage[] = history,
 ): CattyResponsePlan {
   let { confidence, intent } = detectCattyIntent(text, context);
   const advancedWordMeaning = buildCattyAdvancedWordMeaningPlan(text);
   const correction = buildCommonEnglishCorrectionPlan(text);
+  const protectedTask = isHomeworkContext(context) || hasHomeworkPrompt(text) ||
+    intent === "ready_answer_request" || intent === "homework_hint" || intent === "code_api_request";
+  const studyReply = protectedTask ? undefined :
+    getCattyStudyReply(text, studyHistory, sessionContext?.studentLevel);
   const continuity = buildCattyConversationContinuityPlan(text, history);
   const questionPractice = buildCattyQuestionPracticePlan(text, history);
 
@@ -5955,7 +6054,7 @@ export function buildCattyResponsePlan(
     intent = "practice_english";
   }
 
-  if (questionPractice) {
+  if (questionPractice || studyReply) {
     confidence = "high";
     intent = "practice_english";
   }
@@ -5973,7 +6072,12 @@ export function buildCattyResponsePlan(
     confidence,
     correction,
     continuity,
-    fallbackReply: buildPlannedFallbackReply(
+    localStudy: Boolean(
+      studyReply ||
+      (correction && (!protectedTask || isHomeworkContext(context)) &&
+        (intent === "correct_sentence" || intent === "practice_english")),
+    ),
+    fallbackReply: studyReply ?? buildPlannedFallbackReply(
       text,
       context,
       intent,
@@ -6198,6 +6302,7 @@ export function buildCattyInput(
     `Intencao detectada: ${plan.label} (${plan.confidence}).`,
     `Intencao tecnica: ${plan.intent}.`,
     `Plano da Catty: ${plan.instruction}`,
+    cattyTeachingGuide(sessionContext?.studentLevel),
     "Regra de personalidade da Catty: gatinha mascote-professora da Candy English, resposta curta, fofa, didatica e com no maximo um bordao e ate dois emojis.",
     "Regra de uso do nome: se houver primeiro nome seguro, use de forma natural no comeco da conversa, motivacao, correcao, homework ou Candy XP, mas nao em toda resposta nem em assunto sensivel.",
     "Regra de roteamento interno: Gemini e o padrao; OpenAI so quando a mensagem chama Catty; se provedores falharem, usar fallback local; baloes automaticos nao chamam IA.",
@@ -6223,9 +6328,14 @@ export function buildCattyInput(
     "Memoria pessoal segura do usuario:",
     getCattyUserMemoryPromptLine(userMemoryContext),
     "Continuidade conversacional:",
-    formatCattyContinuityPromptContext(plan.continuity),
+    formatCattyContinuityPromptContext(
+      isHomeworkContext(context) || plan.intent === "homework_hint" || plan.intent === "ready_answer_request"
+        ? undefined : plan.continuity,
+    ),
     "Correcao local detectada:",
-    formatCattyCorrectionPromptContext(plan.correction),
+    isHomeworkContext(context) || plan.intent === "homework_hint" || plan.intent === "ready_answer_request"
+      ? plan.correction?.homeworkExplanation ?? "Oriente por pistas, sem dar a resposta."
+      : formatCattyCorrectionPromptContext(plan.correction),
     "Pergunta pedida pelo aluno:",
     formatCattyQuestionPracticePromptContext(plan.questionPractice),
     "Comando avancado de meaning:",

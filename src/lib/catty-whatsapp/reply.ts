@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordCattyUsage } from "../catty-usage";
 import { buildCattyInput, buildCattyResponsePlan, hasDisallowedCattyText, sanitizeCattyReply, type CattyMessage } from "@/lib/catty";
 import { CATTY_BRAIN_RULES } from "@/lib/catty-personality";
 import { readBoundedJson } from "./domain";
@@ -10,6 +11,7 @@ export async function generateWhatsappReply(message: string, history: CattyMessa
   if (/\b(senha|pagamento|fatura|contrato|chave api|banco de dados|mensalidade)\b/i.test(message))
     return "Aqui no WhatsApp eu ajudo com inglês, mas não consulto nem altero dados do AVA. Para assuntos da sua conta, fale com a equipe Candy.";
   const plan = buildCattyResponsePlan(message, { area: "unknown" }, history);
+  if (plan.localStudy) return plan.fallbackReply.slice(0, 1400);
   const input = buildCattyInput(message, history, { area: "unknown" }, plan);
   const key = process.env.OPENAI_API_KEY;
   if (key) {
@@ -23,6 +25,7 @@ export async function generateWhatsappReply(message: string, history: CattyMessa
       });
       if (!response.ok) { await response.body?.cancel(); return plan.fallbackReply.slice(0, 1400); }
       const body = await readBoundedJson(new Request("http://localhost", { method: "POST", body: response.body, duplex: "half" } as RequestInit), 64_000);
+      recordCattyUsage("openai", model, body, "whatsapp");
       const data = openaiSchema.parse(body);
       const text = data.output_text ?? data.output?.flatMap(item => item.content ?? []).map(part => part.text ?? "").join("") ?? "";
       const cleaned = sanitizeCattyReply(text);

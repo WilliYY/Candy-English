@@ -1,5 +1,9 @@
 # Bom-dia da Catty no grupo Interno
 
+## Consumo e entrega
+
+Cada resposta da OpenAI lida durante a geração produz um evento `[catty-usage]` no canal `morning`. A segunda geração, quando necessária, é contada separadamente. Não há conteúdo da mensagem nem dados do grupo nesse evento. O estado de entrega e o consumo do modelo são independentes. Falhas anteriores a esse registro não confirmam consumo zero. A medição não altera a fila, os horários ou as regras de envio.
+
 ## Escopo aprovado — 17/09/2026
 
 O responsável autorizou a rotina diária às 08:00, em `America/Sao_Paulo`,

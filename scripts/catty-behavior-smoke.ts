@@ -2427,10 +2427,11 @@ function main() {
   );
 
   assertCondition(
-    normalizedHomeworkCorrection.includes("nao dou gabarito final") &&
-      normalizedHomeworkCorrection.includes("estrutura parecida") &&
-      normalizedHomeworkCorrection.includes("i like chocolate"),
-    "correcao em homework deve explicar estrutura parecida sem gabarito final.",
+    normalizedHomeworkCorrection.includes("english tip") &&
+      normalizedHomeworkCorrection.includes("revise sua tentativa") &&
+      !normalizedHomeworkCorrection.includes("i like chocolate") &&
+      !normalizedHomeworkCorrection.includes("better:"),
+    "correcao em homework deve dar uma pista sem entregar a frase corrigida.",
   );
 
   const learningPlan = buildCattyResponsePlan("corrige", {

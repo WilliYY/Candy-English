@@ -1,5 +1,9 @@
 # Catty no WhatsApp — especificação da primeira versão
 
+## Medição de IA
+
+As respostas privadas da OpenAI lidas pelo serviço geram um evento `[catty-usage]` no canal `whatsapp` com modelo e contagens de tokens, inclusive quando o texto for recusado pela validação. O evento não contém conversa, contato ou identificação de usuário. As permissões e pausas continuam independentes do chat no AVA. Consulte `docs/catty-comportamento.md` para os limites dessa medição.
+
 ## Atualização: bom-dia diário — 17/09/2026
 
 O responsável aprovou a implementação, migration e ativação de uma única rotina

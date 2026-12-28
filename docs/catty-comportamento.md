@@ -1,5 +1,20 @@
 # Catty - Banco de comportamento
 
+## Tutoria e revisão no chat
+
+O site e o app usam o mesmo serviço. Quando há histórico salvo, a Catty consulta no máximo 32 mensagens do usuário autenticado na mesma área e tarefa. Somente as 8 recentes podem entrar no contexto externo. A janela maior serve à prática local. Se a consulta falhar ou a conversa estiver vazia, o serviço usa apenas o contexto curto do cliente. Tentativas repetidas têm significado e são preservadas.
+
+- Em prática livre, a Catty reconhece erros de idade, concordância com “agree”, fome e sede. No homework, orienta por pistas e omite a correção pronta do plano enviado ao modelo.
+- Após “Como pedir um café em inglês?”, tente “E se fossem dois?” ou “E mais formal?”. O acompanhamento exige um pedido identificável. “Outro assunto” encerra a sequência de estudo local.
+- “Vamos revisar meus erros?” retoma dificuldades reconhecidas com “agree”, idade, “hungry”, “go” no passado e “since/for”. “Vamos praticar” intercala outras questões e volta a um erro após duas novas intervenções do usuário. O aluno pode pedir uma dica, preencher a lacuna ou enviar a frase completa. Uma resposta correta retira o tópico da revisão pendente. Sem agendamento, mensagens automáticas ou novo perfil persistente.
+- As atividades variam entre os níveis A, B e C. Sem nível reconhecido, começa com a versão simples. Correções locais identificadas e exercícios guiados usam o caminho existente de resposta local. Perguntas abertas seguem a configuração dos provedores. Nenhuma nova chave é necessária.
+
+## Verificação de consumo
+
+Os eventos `[catty-usage]` no log do servidor registram apenas canal, provedor, modelo reconhecido e contagens informadas após a leitura da resposta externa, antes da avaliação do texto. `cached` já está dentro de `input`. `output` inclui raciocínio informado pelo provedor. Campos ausentes podem ser nulos. Não se registram nomes, IDs, chaves, mensagens ou números de telefone. A chamada do chat à Responses API usa `store: false`. Essa opção não garante retenção zero.
+
+O histórico antigo identifica a origem da resposta final. Rejeições, falhas de rede, retenção dos logs e tentativas adicionais impedem deduzir a fatura pelo número de mensagens. Para reconciliar, use os projetos correspondentes nos painéis de cobrança dos provedores. Confira os termos de atendimento a menores antes de habilitar novos usos externos.
+
 ## Objetivo
 
 Este documento registra exemplos internos para manter a Catty com voz de mascote-professora da Candy English. Ele serve como guia humano e como base para o smoke `npm run audit:catty-behavior`, que valida as mesmas intencoes em `src/lib/catty-examples.ts` e o repertorio ampliado em `src/lib/catty-scenarios.ts`.

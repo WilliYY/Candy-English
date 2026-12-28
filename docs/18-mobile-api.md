@@ -1,5 +1,9 @@
 # 18 - API móvel
 
+## Catty
+
+O endpoint `/api/mobile/v1/catty/chat` compartilha a tutoria, as correções, o limite de contexto e a revisão local com o chat do site. O contrato de resposta permanece igual, inclusive `source: "fallback"` para a tutoria local. A conversa é separada por usuário, área e tarefa. Uma tela móvel sem tarefa não importa o histórico de uma tarefa específica da web. Ver `docs/catty-comportamento.md`.
+
 ## Alunos do ano anterior
 
 Os GET administrativos de `/api/mobile/v1/admin/finance` e
