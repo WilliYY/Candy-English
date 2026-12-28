@@ -42,14 +42,19 @@ export async function runMorningWorker(config: WhatsappConfig, dependencies: Dep
     return allowed ? { ...run, routine } : null;
   });
   if (!job) return { processed: false };
+  let stage = "CHECK_CONNECTION";
   try {
     if (await transport.state() !== "open") throw new Error("MORNING_DISCONNECTED");
+    stage = "CHECK_GROUP";
     const jid = decrypt(job.routine.groupCiphertext, `morning-group:${job.routine.groupHash}`, config.encryptionKey);
     const groups = await transport.groups();
     if (!groups.some(group => group.id === jid && group.subject === "Interno")) throw new Error("MORNING_GROUP_BLOCKED");
+    stage = "READ_HISTORY";
     const rows = await store.cattyMorningRun.findMany({ where: { routineId: MORNING_ID, status: { in: ["SENT", "UNCERTAIN"] }, replyCiphertext: { not: null } }, orderBy: { createdAt: "desc" }, take: 30 });
     const recent = rows.map(row => decrypt(row.replyCiphertext!, `morning-reply:${row.id}`, config.encryptionKey));
+    stage = "GENERATE";
     const text = await generate(now, recent);
+    stage = "CHECK_PERMISSION";
     const sending = await store.$transaction(async tx => {
       await lockChannel(tx);
       const current = await tx.cattyMorningRun.findUniqueOrThrow({ where: { id: job.id }, include: { routine: true } });
@@ -66,6 +71,7 @@ export async function runMorningWorker(config: WhatsappConfig, dependencies: Dep
       return true;
     });
     if (!sending) return { processed: true };
+    stage = "SEND";
     const providerId = await transport.sendGroup(jid, text);
     await store.$transaction(async tx => {
       const changed = await tx.cattyMorningRun.updateMany({ where: { id: job.id, status: "SENDING" }, data: { status: "SENT", providerIdHash: createHash("sha256").update(providerId).digest("hex") } });
@@ -77,7 +83,10 @@ export async function runMorningWorker(config: WhatsappConfig, dependencies: Dep
       const current = await tx.cattyMorningRun.findUnique({ where: { id: job.id } });
       if (!current || !["PROCESSING", "SENDING"].includes(current.status)) return;
       const uncertain = current.status === "SENDING" && (!(error instanceof TransportError) || error.uncertain);
-      await tx.cattyMorningRun.update({ where: { id: job.id }, data: { status: uncertain ? "UNCERTAIN" : "FAILED", errorCode: uncertain ? "DELIVERY_UNCERTAIN" : "PREPARATION_OR_SEND_FAILED" } });
+      const accepted = ["MORNING_DISCONNECTED", "MORNING_GROUP_BLOCKED", "MORNING_GENERATION_FAILED",
+        "MORNING_PROVIDER_LIMIT", "MORNING_GENERATION_UNAVAILABLE", "CATTY_PRICE_UNAVAILABLE", "CATTY_BUDGET_REACHED"];
+      const reason = error instanceof Error && accepted.includes(error.message) ? error.message : stage;
+      await tx.cattyMorningRun.update({ where: { id: job.id }, data: { status: uncertain ? "UNCERTAIN" : "FAILED", errorCode: uncertain ? "DELIVERY_UNCERTAIN" : reason } });
       await tx.cattyWhatsappAudit.create({ data: { action: uncertain ? "MORNING_UNCERTAIN" : "MORNING_FAILED", messageId: job.id } });
     });
   }

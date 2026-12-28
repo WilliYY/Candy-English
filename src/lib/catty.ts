@@ -132,6 +132,7 @@ export type CattyQuestionPracticePlan = {
 };
 
 export type CattyResponsePlan = {
+  protectedTask?: boolean;
   localStudy?: boolean;
   advancedWordMeaning?: CattyAdvancedWordMeaningPlan;
   confidence: "high" | "medium" | "low";
@@ -1063,7 +1064,7 @@ function getCorrectionCandidateText(text: string) {
     return quoted;
   }
 
-  const stripped = stripCattyAddress(text);
+  const stripped = stripCattyAddress(text).replace(/^(?:corrija|corrige|corrigir)(?: (?:a|minha|essa|esta) frase)?(?:,? sem (?:mudar|alterar) (?:o )?sentido)?[.:!?-]?\s+/i, "");
   const match = stripped
     .match(
       /(?:corrige|corrigir|correct(?:\s+this)?(?:\s+phrase|\s+sentence)?|melhora(?:r)?(?:\s+minha\s+frase)?|frase|phrase|sentence)\s*:?\s+(.{3,160})/i,
@@ -6069,6 +6070,7 @@ export function buildCattyResponsePlan(
 
   return {
     advancedWordMeaning,
+    protectedTask,
     confidence,
     correction,
     continuity,

@@ -361,3 +361,17 @@ Enums:
 A migration 20261122230000_local_period_year_defaults altera somente o DEFAULT de year em FinancialPayment, FinancialExpense e AgendaLesson. Novos INSERTs sem year usam o ano de CURRENT_TIMESTAMP convertido para America/Sao_Paulo, independentemente do fuso da sessão PostgreSQL. Valores explícitos enviados por clientes existentes continuam prevalecendo. Não há UPDATE, criação de mensalidades ou alteração de registros históricos; anos, pagamentos e saldos de 2026 permanecem intactos.
 
 O Prisma representa a expressão com dbgenerated; não muda tipos, chaves, API ou campos obrigatórios. Aplicar pelo procedimento normal de migrations antes de recriar o app. Esta tarefa não aplica migration em produção. A troca de DEFAULT pode exigir brevemente lock de catálogo/tabela; não reescreve as linhas existentes. Para recuar código, preserve o schema e os dados; não remova registros nem reverta o ano de linhas já criadas.
+
+## Catty · prática e consumo
+
+A migration aditiva `20261228060000_catty_practice_budget` cria três tabelas.
+`CattyPractice` tem chave (userId, topic) e exclusão em cascata ao remover
+o usuário. Guarda tentativas, acertos, sequência, última prática e próxima
+revisão. Sem mensagens ou áudios. As atualizações bloqueiam o usuário na
+transação para evitar perda de incrementos.
+`CattyBudget` tem uma configuração escolar com versão, autor da última edição,
+cotação em centavos de real por dólar e limite em centavos ou nulo.
+`CattySpend` guarda reservas e estimativas de uso por dia de São Paulo,
+canal e modelo, sem vínculo de aluno. O valor é inteiro em milionésimos de
+real. Não apagar reservas do mês vigente para liberar quota. A versão anterior
+do servidor tolera as tabelas adicionais, mas não executa o teto em reais.

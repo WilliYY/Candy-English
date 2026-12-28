@@ -1305,7 +1305,19 @@ export function CattyWidget({ sessionUser = null }: CattyWidgetProps) {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="flex min-h-0 flex-col gap-3 border-t bg-white/95 p-3">
+          <div className="flex max-h-[45dvh] min-h-0 flex-col gap-2 overflow-y-auto border-t bg-white/95 p-3">
+            <details className="shrink-0 rounded-xl border border-primary/10 bg-violet-50/60 px-3 text-sm">
+              <summary className="cursor-pointer py-2 font-semibold text-primary">Praticar com a Catty</summary>
+              <div className="flex flex-wrap gap-2 pb-3">
+                <Link className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white" href="/ava/pronuncia" onClick={() => setOpen(false)}>Pronúncia</Link>
+                {sessionUser?.role === "STUDENT" && ["Revisar", "Meu progresso", "Desafio da semana", "Simular restaurante", "Simular aeroporto", "Simular hotel", "Simular entrevista", "Simular cotidiano"].map(text =>
+                  <button type="button" key={text} className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold text-primary" disabled={isThinking || !canUseCattyChat} onClick={event => {
+                    event.currentTarget.closest("details")?.removeAttribute("open");
+                    void sendMessage(text);
+                  }}>{text}</button>)}
+                {(sessionUser?.role === "ADMIN" || sessionUser?.role === "TEACHER") && <Link className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold text-primary" href="/ava/catty-professor" onClick={() => setOpen(false)}>Prática e evolução</Link>}
+              </div>
+            </details>
             <div className="catty-quick-replies flex flex-wrap items-center gap-2 pb-1">
               <span className="shrink-0 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Estudo

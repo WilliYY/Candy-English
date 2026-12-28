@@ -13,14 +13,19 @@ import { routineDateSchema } from "@/lib/validations/catty-routine";
 import { getMorningOverview } from "@/lib/catty-whatsapp/morning-data";
 import { CattyMorningPanel } from "@/components/ava/catty-morning-panel";
 import { CattyMorningControls } from "@/components/ava/catty-morning-controls";
+import { CattyBudgetPanel } from "@/components/ava/catty-budget-panel";
+import { getCattySpendOverview } from "@/lib/catty-budget-admin";
 
 export const metadata: Metadata = { title: "Rotina da Catty" };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 async function RoutineContent({ actor, date }: { actor: Awaited<ReturnType<typeof requireWhatsappAdmin>>; date?: string }) {
-  const [data, morning] = await Promise.all([getAdminRoutineOverview(actor, date), getMorningOverview(actor)]);
-  return <CattyRoutinePanel data={data} morning={<CattyMorningPanel data={morning} controls={<CattyMorningControls enabled={morning.enabled} version={morning.version} configured={morning.configured} />} />} />;
+  const [data, morning, budget] = await Promise.all([getAdminRoutineOverview(actor, date), getMorningOverview(actor), getCattySpendOverview(actor).catch(() => null)]);
+  return <CattyRoutinePanel data={data} morning={<>
+    {budget ? <CattyBudgetPanel data={budget}/> : <p role="alert">Consulta de consumo indisponível.</p>}
+    <CattyMorningPanel data={morning} controls={<CattyMorningControls enabled={morning.enabled} version={morning.version} configured={morning.configured} />} />
+  </>} />;
 }
 
 export default async function RoutinePage({ searchParams }: { searchParams?: Promise<{ date?: string }> }) {

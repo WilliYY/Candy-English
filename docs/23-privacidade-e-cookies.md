@@ -86,3 +86,12 @@ A rotina bloqueia a linha User no início de cada transação e relê o estado e
 A exclusão do avatar ocorre somente após a reserva, dentro da transação. Se o arquivo não puder ser removido, a transação é revertida, incluindo estado e avatarPath; avatarCleanupFailures aumenta e a execução posterior pode tentar novamente com o mesmo caminho. Um arquivo já ausente continua sendo tolerado pelo helper existente. A falha não registra o caminho privado em logs. Outras falhas de banco continuam interrompendo a rotina com rollback. Se o banco falhar após a remoção física do arquivo, a execução posterior tolera o arquivo já ausente. Reexecução normal não repete a anonimização; o reparo histórico permanece idempotente.
 
 Regressões: src/lib/__tests__/user-retention-service.test.ts, com perda de elegibilidade entre seleção e transação, reserva count=0, vínculos atualizados, modo de reparo e falha recuperável do avatar. Os testes usam somente objetos sintéticos e uma função de exclusão de avatar simulada; não executam a rotina contra contas ou armazenamento reais.
+
+### Prática da Catty
+
+A prática registra apenas indicadores por tema em tabela própria para
+acompanhamento pedagógico. O relatório de professores e administradores
+não exibe mensagens. Não há gravação de voz no servidor. O navegador usa
+reconhecimento local de inglês quando disponível ou reproduz uma gravação
+temporária no aparelho, após ação explícita. Ao trocar de frase, sair da tela
+ou ocultar a aba, o recurso libera o áudio. Não exige cookie opcional.

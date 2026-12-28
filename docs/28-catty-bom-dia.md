@@ -94,3 +94,12 @@ actions/página de `/ava/rotina`, schema/migration Prisma e os scripts
   tooling ESLint/Prisma e transitivas. Este incremento não altera dependências
   nem passa entrada externa a glob/configuração ou MySQL; usa PostgreSQL.
   Manter revisão das transitivas até 20/09, sem `audit fix --force` nesta tarefa.
+
+### Diagnóstico no painel Rotina
+
+A última aceitação e a etapa de falha aparecem em Rotina. Motivos de erro
+são códigos fixos, sem conteúdo de exceção. Registros antigos sem detalhe
+continuam identificados dessa forma. Cada geração reserva orçamento, inclusive
+a segunda tentativa opcional. Sem verba não há geração nem envio. Uma falha
+de entrega incerta continua sem repetição automática. Nunca disparar o worker
+para diagnosticar.

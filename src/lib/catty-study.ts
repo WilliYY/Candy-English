@@ -1,4 +1,5 @@
 import type { CattyMessage } from "./catty";
+import { falseFriendReply } from "./catty-practice-words";
 
 // Only a bounded window of the same conversation is used for local practice.
 export const CATTY_STUDY_HISTORY_LIMIT = 32;
@@ -67,44 +68,81 @@ function orderReply(message: string, turns: string[], level: number) {
 // Exercises and answers are fixed. Never quote earlier user messages or personal details.
 const practice = [
   {
+    id: "agree",
+    label: "Agree",
     cue: "agree",
     error: /^(?:i am|i'm|you are|you're|we are|they are|he is|she is) (?:not )?agree\b/,
     solved: /^(?:(?:i|you|we|they) agree|(?:he|she) agrees)(?: with .+)?$/,
     exercise: ["I ___ with you.", "She ___ with the plan.", "Neither of them ___ with the proposal."],
     answer: ["agree", "agrees", "agrees"],
     hint: "“Agree” já é verbo. Confira se o sujeito pede a forma com -s.",
+    englishHint: "“Agree” is a verb. Does it need an -s with this subject?",
   },
   {
+    id: "age",
+    label: "To be para idade",
     cue: "be",
     error: /^(?:i|you|we|they|he|she) (?:have|has) \d{1,2} years(?: old)?$/,
     solved: /^(?:i am|i'm|you are|we are|they are|he is|she is) \d{1,2}(?: years old)?$/,
     exercise: ["I ___ ten years old.", "My cousins ___ both twelve.", "How old ___ you when you started school?"],
     answer: ["am", "are", "were"],
     hint: "Para falar de idade em inglês, use o verbo “to be”. Observe o sujeito e o tempo da frase.",
+    englishHint: "Use “be” for age. Check the subject and tense.",
   },
   {
+    id: "hungry",
+    label: "Adjetivo hungry",
     cue: "hunger → adjective",
     error: /^(?:i am|i'm|you are|we are|they are|he is|she is) with hunger$/,
     solved: /^(?:i am|i'm|you are|we are|they are|he is|she is) hungry$/,
     exercise: ["I'm ___ and I want a snack.", "We skipped lunch, so we're really ___.", "By the time we sat down to eat, I was extremely ___."],
     answer: ["hungry", "hungry", "hungry"],
     hint: "Para dizer que está com fome, procure o adjetivo de “hunger”.",
+    englishHint: "Use the adjective that comes from “hunger”.",
   },
   {
+    id: "past-go",
+    label: "Passado de go",
     cue: "go",
     error: /^(?:i|you|he|she|we|they) go\b.*\byesterday$/,
     solved: /^(?:i|you|he|she|we|they) went\b.*\byesterday$/,
     exercise: ["I ___ to school yesterday.", "Last week, we ___ to the beach.", "We ___ abroad twice before settling here."],
     answer: ["went", "went", "went"],
     hint: "Use o passado simples de “go”. É um verbo irregular.",
+    englishHint: "Use the simple past of “go”. It's irregular.",
   },
   {
+    id: "since-for",
+    label: "Since e for",
     cue: "since / for",
     error: /^(?:i've|i have|we've|we have) (?:lived|worked|studied|been) .*\bsince (?:a|one|two|three|\d+) (?:days?|months?|years?)$/,
     solved: /^(?:i've|i have|we've|we have) (?:lived|worked|studied|been) .*\bfor (?:a|one|two|three|\d+) (?:days?|months?|years?)$/,
     exercise: ["I've lived here ___ two years.", "She's worked here ___ March.", "They haven't spoken ___ they left school."],
     answer: ["for", "since", "since"],
     hint: "“Since” indica quando algo começou. “For” indica a duração. A lacuna pede um ponto no tempo ou um período?",
+    englishHint: "“Since” marks a starting point. “For” describes a duration. Which one fits?",
+  },
+  {
+    id: "do-does",
+    label: "Do e does",
+    cue: "do / does",
+    error: /^(?:do (?:he|she|it)|does (?:you|we|they|i)) (?:like|play|speak|know|want|need|work)\b/,
+    solved: /^(?:does (?:he|she|it)|do (?:you|we|they|i)) (?:like|play|speak|know|want|need|work)\b/,
+    exercise: ["___ she like music?", "How often ___ they play tennis?", "What ___ each of the speakers suggest?"],
+    answer: ["Does", "do", "does"],
+    hint: "Na pergunta no presente, veja se o sujeito corresponde a “he”, “she” ou “it”.",
+    englishHint: "Look at the subject. Would you replace it with he, she or it?",
+  },
+  {
+    id: "past-simple",
+    label: "Passado simples",
+    cue: "play / played",
+    error: /^did (?:i|you|he|she|we|they) (?:played|worked|visited|studied|watched|went)\b/,
+    solved: /^did (?:i|you|he|she|we|they) (?:play|work|visit|study|watch|go)\b/,
+    exercise: ["Did you ___ soccer?", "Why didn't Jo ___ the guitar?", "Which part did the new actor ___ in the final rehearsal?"],
+    answer: ["play", "play", "play"],
+    hint: "“Did” já marca o passado. Qual é a forma básica do verbo?",
+    englishHint: "“Did” already marks the past. What's the base form of the verb?",
   },
 ];
 
@@ -168,8 +206,16 @@ function reviewReply(message: string, history: CattyMessage[], level: number) {
 }
 
 function isAnswer(text: string, current: { exercise: string; answer: string }) {
-  return text === current.answer || text === normalize(current.exercise.replace("___", current.answer));
+  return text === normalize(current.answer) || text === normalize(current.exercise.replace("___", current.answer));
 }
+
+export {
+  normalize as normalizeStudyText,
+  levelBand as studyLevelBand,
+  practice as studyTopics,
+  practicePrompt as studyExercisePrompt,
+  isAnswer as isStudyAnswer,
+};
 
 export function getCattyStudyReply(text: string, history: CattyMessage[], studentLevel?: string) {
   const message = normalize(text);
@@ -183,5 +229,5 @@ export function getCattyStudyReply(text: string, history: CattyMessage[], studen
   if (previous && practice.some((topic) => topic.error.test(previous) && topic.solved.test(message))) {
     return "That works! 😺 Agora tente criar outro exemplo com a mesma estrutura.";
   }
-  return orderReply(message, turns, level) ?? reviewReply(message, window, level);
+  return falseFriendReply(message) ?? orderReply(message, turns, level) ?? reviewReply(message, window, level);
 }

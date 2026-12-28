@@ -227,3 +227,12 @@ Teste local sem Docker, backup real, banco ou rede: python -B -m unittest discov
 
 Limites: não testa login nem navegação autenticada no AVA, não busca links externos de materiais, não valida pareamento ou entrega WhatsApp. Os volumes da Evolution permanecem fora do backup do AVA; perda deles exige novo pareamento explícito, com o canal pausado, conforme docs/24-catty-whatsapp.md. Esta entrega não executou ensaio sobre backup ou serviços reais.
 O serviço `audit-server-smoke` usa o mesmo usuário do AVA (UID/GID 1001) para criar arquivos no volume compartilhado. Isso permite ao site substituir e excluir o avatar criado pelo teste em um volume recém-inicializado.
+
+### Catty · prática e consumo
+
+Antes de publicar, executar também `npx tsx --test scripts/catty-model-eval.test.ts`
+e `npx tsx scripts/catty-model-eval.ts` localmente, sem chaves reais. O script
+de WhatsApp com `--isolated-schema` testa concorrência, recusa por limite e
+liquidação de estimativas com rede proibida. Consultar `catty-model-eval.md`
+antes de qualquer chamada paga. Aplicar a migration pelo serviço migrate antes
+de recriar apenas app. Preservar a rede do WhatsApp e verificar a saúde dos serviços.

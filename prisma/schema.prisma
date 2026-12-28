@@ -370,6 +370,7 @@ model User {
   candyBadges                      CandyUserBadge[]
   candyMissionAttempts             CandyMissionAttempt[]
   cattyConversations               CattyConversation[]
+  cattyPractice                    CattyPractice[]
   createdCattyLearningItems        CattyLearningItem[]         @relation("CattyLearningItemCreatedBy")
   approvedCattyLearningItems       CattyLearningItem[]         @relation("CattyLearningItemApprovedBy")
   createdCattyLearningFeedbacks    CattyLearningFeedback[]     @relation("CattyLearningFeedbackCreatedBy")
@@ -1352,6 +1353,43 @@ model CandyXpActivitySubmission {
 }
 
 // Fixed keys per account and scope. Counters roll over without storing prompts.
+model CattyPractice {
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic           String
+  attempts        Int
+  correct         Int
+  streak          Int
+  nextReviewAt    DateTime
+  lastPracticedAt DateTime
+
+  @@id([userId, topic])
+}
+
+model CattyBudget {
+  id             String   @id
+  limitCents     Int?
+  usdCents       Int      @default(600)
+  version        Int      @default(1)
+  updatedAt      DateTime @updatedAt
+  updatedBy      String?
+}
+
+model CattySpend {
+  id          String   @id @default(cuid())
+  day         Int
+  channel     String
+  model       String
+  state       String
+  micros      BigInt
+  usdCents    Int
+  input       Int?
+  output      Int?
+  createdAt   DateTime @default(now())
+
+  @@index([day, state])
+}
+
 model CattyQuota {
   key    String @id @db.VarChar(80)
   period Int

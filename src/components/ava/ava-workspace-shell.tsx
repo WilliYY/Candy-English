@@ -89,6 +89,12 @@ const navGroups = [
         section: "Gamificacao",
       },
       {
+        href: "/ava/catty-professor",
+        icon: BrainCircuit,
+        label: "Prática e evolução",
+        section: "Catty",
+      },
+      {
         href: "/ava/admin?task=catty-learning",
         icon: BrainCircuit,
         label: "Treinar Catty",
@@ -180,6 +186,12 @@ const navGroups = [
         icon: MessageSquareText,
         label: "Mensagens",
         section: "Comunicacao",
+      },
+      {
+        href: "/ava/catty-professor",
+        icon: BrainCircuit,
+        label: "Prática e evolução",
+        section: "Catty",
       },
       {
         href: "/ava/teacher?task=catty-learning",

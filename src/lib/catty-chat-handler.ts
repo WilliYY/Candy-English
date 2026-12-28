@@ -28,12 +28,16 @@ import {
 import { pickCattyScenarioFallbackReply } from "@/lib/catty-scenarios";
 import { CATTY_STUDY_HISTORY_LIMIT } from "@/lib/catty-study";
 import { recordCattyUsage } from "@/lib/catty-usage";
+import { budgetedCattyFetch } from "./catty-budget";
+import { getCattyPracticeTurn } from "./catty-practice";
 import { readBoundedJson } from "@/lib/catty-whatsapp/domain";
 import {
   CATTY_CHAT_LIMITS,
   CATTY_PRIVATE_NOTICE,
   canUseCattyGpt,
   containsPrivateCattyData,
+  unsafeCattyContent,
+  cattySafetyReply,
   needsLocalCattyReply,
   reserveCattyQuota,
 } from "@/lib/catty-guard";
@@ -193,7 +197,7 @@ function cleanAiReply(text: string, plan: CattyResponsePlan) {
 
   if (
     !reply ||
-    containsPrivateCattyData(reply) ||
+    unsafeCattyContent(reply) ||
     hasDisallowedCattyText(reply) ||
     hasTooManyCattyCatchphrases(reply) ||
     isLikelyIncompleteReply(reply) ||
@@ -357,11 +361,12 @@ export async function requestCattyGpt(
   eligible: boolean,
   createInput: () => string,
   reserve = reserveCattyQuota,
-  request: typeof fetch = fetch,
+  request: typeof fetch = budgetedCattyFetch("ava"),
+  selectedModel?: string,
 ) {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey || !eligible || needsLocalCattyReply(plan) || pendingGpt.has(userId)) return null;
-  const model = process.env.OPENAI_CATTY_MODEL?.trim() || "gpt-5.4-nano";
+  const model = selectedModel || process.env.OPENAI_CATTY_MODEL?.trim() || "gpt-5.4-nano";
   const input = createInput();
   if (Buffer.byteLength(input) > CATTY_CHAT_LIMITS.promptBytes || containsPrivateCattyData(input)) return null;
 
@@ -373,6 +378,7 @@ export async function requestCattyGpt(
         input,
         instructions: CATTY_SYSTEM_PROMPT,
         max_output_tokens: 280,
+        reasoning: { effort: "none" },
         model,
         store: false,
       }),
@@ -496,11 +502,42 @@ async function getHistoryForCatty(input: {
 
     // The persisted conversation is scoped to the signed-in user and task.
     // Repeated attempts are meaningful. Never deduplicate them by text.
-    if (storedHistory.length) return storedHistory;
+    if (storedHistory.length) return { messages: storedHistory, persisted: true };
   } catch {
     console.warn("Catty history load failed; using client context.");
   }
-  return fallbackHistory.slice(-CATTY_AI_CONTEXT_LIMIT);
+  return { messages: fallbackHistory.slice(-CATTY_AI_CONTEXT_LIMIT), persisted: false };
+}
+
+export function cattyModelForTurn(role: Role, plan: CattyResponsePlan, text: string) {
+  // A single server-side choice. Never take a model ID from a request.
+  const detailed = plan.intent === "correct_sentence" && (text.length >= 120 || /\b(why|explain|explique|por que)\b/i.test(text));
+  const specialist = process.env.OPENAI_CATTY_DETAIL_MODEL?.trim();
+  if (specialist && (role === "TEACHER" || role === "ADMIN" || detailed)) return specialist;
+  return process.env.OPENAI_CATTY_MODEL?.trim() || "gpt-5.4-nano";
+}
+
+async function studentPractice(userId: string, text: string, history: CattyMessage[], studentLevel?: string) {
+  try {
+    const db = getPrisma();
+    return await db.$transaction(async tx => {
+      // Serialize increments for the same learner, including concurrent web/app use.
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+      const progress = await tx.cattyPractice.findMany({ where: { userId } });
+      const turn = getCattyPracticeTurn({ text, history, studentLevel, progress, now: new Date() });
+      if (turn.update) {
+        const { topic, ...values } = turn.update;
+        await tx.cattyPractice.upsert({ where: { userId_topic: { userId, topic } },
+          create: { userId, topic, ...values }, update: values });
+      }
+      return turn.reply;
+    });
+  } catch {
+    // No progress claims if a write couldn't be confirmed.
+    const turn = getCattyPracticeTurn({ text, history, studentLevel, progress: [], now: new Date() });
+    if (turn.update || /progresso|progress|revisar|review/i.test(text)) return "Não consegui consultar ou salvar seu progresso agora. Tente de novo em alguns minutos.";
+    return turn.reply;
+  }
 }
 
 async function persistCattyExchangeSafely(input: {
@@ -703,6 +740,8 @@ export async function handleCattyChatRequest(
 
   const { context, history, message } = parsed.data;
 
+  const safety = cattySafetyReply(message) ?? cattySafetyReply(context?.task ?? "");
+  if (safety) return NextResponse.json({ ok: true, reply: safety, source: "fallback" });
   if (containsPrivateCattyData(message) || containsPrivateCattyData(context?.task ?? "")) {
     return NextResponse.json({ ok: true, reply: CATTY_PRIVATE_NOTICE, source: "fallback" });
   }
@@ -720,7 +759,7 @@ export async function handleCattyChatRequest(
     message,
     userId: user.id,
   });
-  const studyHistory = previous.filter((entry) => !containsPrivateCattyData(entry.text));
+  const studyHistory = previous.messages.filter((entry) => !unsafeCattyContent(entry.text));
   const cattyHistory = studyHistory.slice(-CATTY_AI_CONTEXT_LIMIT);
   const { context: sessionContext, eligible } = await getCattySessionContext({
     email: user.email,
@@ -735,6 +774,15 @@ export async function handleCattyChatRequest(
     sessionContext,
     studyHistory,
   );
+  if (user.role === "STUDENT" && !responsePlan.protectedTask) {
+    const reply = await studentPractice(user.id, message, previous.persisted ? studyHistory : [], sessionContext.studentLevel ?? undefined);
+    if (reply && !unsafeCattyContent(reply)) {
+      const exchange = await persistCattyExchangeSafely({
+        cattyReply: reply, context, source: "FALLBACK", userId: user.id, userMessage: message,
+      });
+      return NextResponse.json({ ok: true, messageId: exchange?.cattyMessageId, reply, source: "fallback" });
+    }
+  }
   const learningContext = await getCattyLearningContextSafely({
     intent: responsePlan.intent,
     message,
@@ -772,7 +820,10 @@ export async function handleCattyChatRequest(
       (scenarioFallbackReply ? sanitizeCattyReply(scenarioFallbackReply) : null) ??
       responsePlan.fallbackReply,
   });
-  const aiReply = await requestCattyGpt(user.id, responsePlan, quotaAvailable && eligible, () =>
+  // A client can supply history for continuity on first use, but cannot
+  // represent previous tutor messages to the external provider.
+  const trustedContext = previous.persisted || !studyHistory.length;
+  const aiReply = await requestCattyGpt(user.id, responsePlan, quotaAvailable && eligible && trustedContext, () =>
     buildCattyInput(
       message,
       cattyHistory,
@@ -783,6 +834,7 @@ export async function handleCattyChatRequest(
       userMemoryContext,
       userArtifactContext,
     ),
+    reserveCattyQuota, budgetedCattyFetch("ava"), cattyModelForTurn(user.role, responsePlan, message),
   );
 
   if (!aiReply) {

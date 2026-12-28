@@ -546,3 +546,10 @@ autorize o teste e verificar no celular antes de repetir qualquer envio incerto.
 ### Limite do ensaio de arquivos AVA — 22/11/2026
 
 O ensaio descrito em docs/05-comandos.md passa a extrair e ler referências privadas do storage contra o PostgreSQL restaurado descartável. Essa evidência continua exclusiva do AVA. Não restaura volumes Evolution, não confere QR/sessão, pareamento, recebimento ou entrega WhatsApp. A recuperação do canal exige autorização operacional própria e novo pareamento quando necessário, preservando pausa e evitando qualquer envio real como teste.
+
+### Medição compartilhada
+
+A chamada privada passa pelo orçamento do ADMIN em Rotina e pelos filtros
+de segurança da Catty. Falta de orçamento ou erro de medição mantém as
+respostas locais. Permanecem as permissões, as pausas e as cotas próprias
+do canal. A consulta administrativa não altera a conexão.

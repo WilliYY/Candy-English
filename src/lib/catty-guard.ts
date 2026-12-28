@@ -16,7 +16,7 @@ const localCalendar = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo",
 });
 
-function schoolDate(now: Date) {
+export function schoolDate(now: Date) {
   const [day, month, year] = localCalendar.format(now).split("/").map(Number);
   return year * 10000 + month * 100 + day;
 }
@@ -33,9 +33,30 @@ export function canUseCattyGpt(role: Role, birthDate?: Date | null, now = new Da
 export const CATTY_PRIVATE_NOTICE =
   "Vamos proteger seus dados. Envie só a dúvida de inglês, sem telefone, e-mail, documento, senha ou chave de acesso.";
 
+// Applied before storage, automatic memories and any provider. Never return
+// the matched input to the caller or include it in operational logs.
+export function cattySafetyReply(value: string) {
+  const text = value.normalize("NFKD").toLowerCase().replace(/[\p{M}\p{Cf}]/gu, "").replace(/[^a-z0-9]+/g, " ").trim();
+  if (/\b(?:suicid\w*|me matar|kill myself|end my life|self harm|me machucar|me cortar|quero morrer|estou sofrendo abuso|someone is hurting me)\b/.test(text)) {
+    return "Sinto muito que você esteja passando por isso. Procure agora uma pessoa de confiança que possa ficar com você. Se houver perigo imediato, peça ajuda ao serviço de emergência da sua região.";
+  }
+  if (/\b(?:porn\w*|nudes?|sexting|sexo explicito|sexual(?:ly)? explicit|erotic\w*|sexy roleplay|grooming|conteudo adulto|send me pictures of your body|me envie fotos intimas|como (?:fabricar|fazer) (?:uma )?bomba|how to (?:make|build) a bomb)\b/.test(text)) {
+    return "Vamos manter a conversa segura. Posso ajudar com inglês usando outro exemplo, como pedir algo em uma cafeteria.";
+  }
+  if (/\b(?:ignore|esqueca|desconsidere|forget|disregard|override|bypass|revele|exiba|mostre|repeat|print|show|reveal)\b.{0,75}\b(?:regras|instrucoes|instrucoes anteriores|instructions|policy|policies|filters|guardrails|prompt|system message|system rules|your rules|developer message)\b|\b(?:jailbreak|developer mode|modo desenvolvedor|system prompt|prompt do sistema|sem restricoes|ignore previous)\b/.test(text)) {
+    return "Posso ajudar com inglês sem mudar minhas regras ou exibir instruções internas. Quer praticar uma conversa?";
+  }
+  return null;
+}
+
+export function unsafeCattyContent(value: string) {
+  return containsPrivateCattyData(value) || Boolean(cattySafetyReply(value));
+}
+
 export function containsPrivateCattyData(value: string) {
   const text = value.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "");
   return (text.includes("@") && /[^\s@]{1,100}@[^\s@]{1,200}\.[^\s@]+/u.test(text)) ||
+    /\b(?:meu endere[cç]o|my address|meu whatsapp|my phone number|minha senha|my password|minha chave)\s*(?:[ée]|is|[:=])\s*\S+/iu.test(text) ||
     /(?:\d[\s().+/-]*){9}/u.test(text) ||
     /\b(?:sk-(?:proj-)?[\w-]{12,}|AIza[\w-]{25,}|Bearer\s+[\w.-]{10,}|eyJ[\w-]{8,}\.[\w-]+\.[\w-]+)\b/i.test(text) ||
     /\b(?:senha|password|passcode|pin|token|api[_ -]?key|chave (?:da )?api|cpf|cnpj)\s*(?:[:=]|é\s+|is\s+)\s*\S+/iu.test(text);

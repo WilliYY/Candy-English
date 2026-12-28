@@ -1,5 +1,5 @@
 type Provider = "openai";
-type Channel = "ava" | "whatsapp" | "morning";
+type Channel = "ava" | "whatsapp" | "morning" | "evaluation";
 
 function fields(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? value as Record<string, unknown> : {};
@@ -22,7 +22,7 @@ export function cattyUsageSummary(provider: Provider, model: string, data: unkno
   return {
     channel,
     provider,
-    model: /^gpt-\d+(?:\.\d+)?(?:-(?:nano|mini|preview|pro|\d{2,4}))*$/.test(name) ? name : "other",
+    model: /^gpt-\d+(?:\.\d+)?(?:-(?:nano|mini|luna|terra|preview|pro|\d{2,4}))*$/.test(name) ? name : "other",
     input,
     cached,
     output,

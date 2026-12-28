@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { recordCattyUsage } from "../catty-usage";
+import { budgetedCattyFetch } from "../catty-budget";
+import { unsafeCattyContent } from "../catty-guard";
 import { readBoundedJson } from "./domain";
 import { morningContext, validateMorningBody } from "./morning-domain";
 
@@ -8,7 +10,7 @@ const instructions = `You are Catty, the warm, friendly AI assistant at Candy En
 
 export async function generateMorningMessage(now: Date, recent: string[], options: { request?: typeof fetch; apiKey?: string; model?: string } = {}) {
   const model = options.model ?? (process.env.CATTY_WHATSAPP_OPENAI_MODEL?.trim() || "gpt-5.4");
-  const request = options.request ?? fetch;
+  const request = options.request ?? budgetedCattyFetch("morning");
   const apiKey = options.apiKey ?? process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("MORNING_GENERATION_UNAVAILABLE");
   const context = morningContext(now);
@@ -20,13 +22,14 @@ export async function generateMorningMessage(now: Date, recent: string[], option
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ model, instructions, input, max_output_tokens: 320, reasoning: { effort: "none" }, store: false }),
     });
-    if (!response.ok) { await response.body?.cancel(); throw new Error("MORNING_GENERATION_UNAVAILABLE"); }
+    if (!response.ok) { await response.body?.cancel(); throw new Error(response.status === 429 ? "MORNING_PROVIDER_LIMIT" : "MORNING_GENERATION_UNAVAILABLE"); }
     try {
       const raw = await readBoundedJson(new Request("http://localhost", { method: "POST", body: response.body, duplex: "half" } as RequestInit), 64_000);
       recordCattyUsage("openai", model, raw, "morning");
       const data = responseSchema.parse(raw);
       const text = data.output_text ?? data.output?.flatMap(item => item.content ?? []).map(part => part.text ?? "").join("") ?? "";
       const sentences = validateMorningBody(JSON.parse(text), history);
+      if (sentences.some(unsafeCattyContent)) continue;
       return `${context.opening} ${context.emoji}\n${sentences.join(" ")}`;
     } catch { /* Only malformed/repeated content gets one bounded regeneration; never retry delivery. */ }
   }

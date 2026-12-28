@@ -243,6 +243,14 @@ export default function PrivacyPage() {
               somente o motor local. A data de nascimento não é enviada ao modelo.
             </p>
             <p>
+              A prática registra, por tema, tentativas, acertos, sequência e datas
+              de revisão. Professores e administradores podem acompanhar esses
+              indicadores. O relatório não mostra suas mensagens. A prática de
+              pronúncia usa o microfone somente quando você pede. A gravação ou o
+              reconhecimento de fala ocorrem no dispositivo, sem envio de áudio
+              à escola ou aos provedores de IA.
+            </p>
+            <p>
               Na preparação de atividades de Listening, a equipe pedagógica pode
               usar o Google Gemini para ler o texto de uma área da imagem.
               Esse recurso é separado do chat da Catty.

@@ -145,3 +145,14 @@ Alterar nameserver, firewall ou IP de origem sem acesso de recuperacao pode derr
 4. corrigir a causa com mudanca rastreavel e validar smokes;
 5. restaurar somente por ambiente/volume novo quando houver suspeita de corrupcao;
 6. registrar linha do tempo, alcance, dados afetados e medidas preventivas.
+
+### Catty · conteúdo e orçamento
+
+O servidor filtra tentativas comuns de substituir as regras, pedidos de conteúdo
+impróprio e indícios de risco pessoal. Mensagens bloqueadas recebem orientação
+local antes de histórico, novas memórias ou geração externa. A filtragem por
+padrões pode errar nos dois sentidos e não substitui supervisão pedagógica.
+O histórico fornecido somente pelo cliente não pontua exercícios e não é
+repassado à IA. A tela de orçamento exige ADMIN ativo, valida formato,
+versão e conta no servidor. O acesso ao relatório requer ADMIN ou TEACHER
+ativo e lista só estudantes ativos. Nenhuma permissão nasce do texto do chat.

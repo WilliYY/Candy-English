@@ -15,7 +15,7 @@ O site e o app usam o mesmo serviço. Quando há histórico salvo, a Catty consu
 
 - Em prática livre, a Catty reconhece erros de idade, concordância com “agree”, fome e sede. No homework, orienta por pistas e omite a correção pronta do plano enviado ao modelo.
 - Após “Como pedir um café em inglês?”, tente “E se fossem dois?” ou “E mais formal?”. O acompanhamento exige um pedido identificável. “Outro assunto” encerra a sequência de estudo local.
-- “Vamos revisar meus erros?” retoma dificuldades reconhecidas com “agree”, idade, “hungry”, “go” no passado e “since/for”. “Vamos praticar” intercala outras questões e volta a um erro após duas novas intervenções do usuário. O aluno pode pedir uma dica, preencher a lacuna ou enviar a frase completa. Uma resposta correta retira o tópico da revisão pendente. Sem agendamento, mensagens automáticas ou novo perfil persistente.
+- “Vamos revisar meus erros?” retoma dificuldades reconhecidas com “agree”, idade, “hungry”, “go” no passado e “since/for”. “Vamos praticar” intercala outras questões e volta a um erro após duas novas intervenções do usuário. O aluno pode pedir uma dica, preencher a lacuna ou enviar a frase completa. Uma resposta correta retira o tópico da revisão pendente. As revisões em 1, 7 e 21 dias usam o progresso por tema e são oferecidas no chat, sem disparo automático. Consulte catty-practice.md.
 - As atividades variam entre os níveis A, B e C. Sem nível reconhecido, começa com a versão simples. Correções locais identificadas e exercícios guiados usam o caminho existente de resposta local. Perguntas abertas seguem a configuração dos provedores. Nenhuma nova chave é necessária.
 
 ## Verificação de consumo
@@ -268,3 +268,35 @@ dos eventos associados. Ação, data e autor continuam auditáveis. A chave atua
 recebe um identificador técnico para não conservar texto sensível.
 O painel também mascara valores/observações de eventos de memórias com o
 marcador de remoção legado. Teste focal: `catty-memory-redaction.test.ts`.
+
+## Orçamento da Catty e escolha de modelo
+
+Em **Rotina → Uso da Catty**, o ADMIN ativo confere as estimativas de hoje e
+do mês, reservas pendentes, tentativas, recusas, tokens e modelos por canal.
+O valor inicial do teto fica vazio até configuração do administrador. Zero
+bloqueia as chamadas pagas. A cotação manual inicial de R$ 6,00 por dólar é
+uma referência configurável, sem consulta cambial. O painel alerta aos 80%
+e 100%. A reserva prévia, calculada pelo tamanho em bytes da solicitação com
+margem e saída máxima, pode impedir uma chamada antes dos 100%. A estimativa
+usa tarifa padrão de contexto curto, sem impostos ou desconto de cache.
+Não representa a fatura da OpenAI. Só abrange o chat e o WhatsApp da Catty.
+Listening e a avaliação manual dos modelos têm controles separados.
+
+O serviço bloqueia a linha de configuração somente durante a reserva. Ela é
+substituída por uso medido quando há contagem válida. Erros de recusa conhecidos
+zeram a reserva. Respostas incertas mantêm o máximo reservado. A virada do mês
+usa America/Sao_Paulo. Modelo sem preço, falha de banco ou teto insuficiente
+impedem a chamada. Nenhuma troca automática para provedor pago alternativo.
+
+O modelo geral usa `OPENAI_CATTY_MODEL`. A variável opcional
+`OPENAI_CATTY_DETAIL_MODEL` permite separar professores, administradores e
+correções extensas no AVA. WhatsApp usa `CATTY_WHATSAPP_OPENAI_MODEL`.
+Não habilite um modelo sem verificar acesso e custo. As tarifas em
+`src/lib/catty-pricing.ts` devem ser revistas com a tabela oficial da OpenAI
+quando os modelos mudarem. O roteiro de avaliação está em `catty-model-eval.md`.
+
+Em **Praticar com a Catty**, a prática de pronúncia tem seis diálogos com
+dicas por frase. O navegador pode reproduzir o exemplo normal ou lento com
+voz inglesa instalada e conferir palavras com reconhecimento local. Onde este
+não estiver disponível, o aluno pode gravar até 12 segundos para ouvir a própria
+fala. Não há avaliação fonética nem envio de áudio à IA.
