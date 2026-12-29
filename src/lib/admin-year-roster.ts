@@ -1,4 +1,5 @@
 import { hasCompleteFinancialRegistration } from "@/lib/financial-completeness";
+import { termsByMonth } from "@/lib/financial-terms";
 import type { getPrisma } from "@/lib/prisma";
 import { FIRST_SCHOOL_YEAR } from "@/lib/school-year";
 import type { SecretariaSpecificUnit } from "@/lib/secretaria-unit-filter";
@@ -42,8 +43,8 @@ export async function previousFinanceRoster(
     select: {
       id: true, name: true, unit: true,
       forecasts: {
-        where: { year },
-        select: { month: true, amountCents: true, paymentDay: true, paymentMethod: true },
+        where: { year: { lte: year } },
+        select: { year: true, month: true, amountCents: true, paymentDay: true, paymentMethod: true },
       },
       payments: {
         where: { OR: [{ year }, { year: year - 1, month: 12, isActive: true }] },
@@ -64,7 +65,7 @@ export async function previousFinanceRoster(
     return {
       id, name, unit,
       months: monthsWithoutPayment(payments.filter((p) => p.year === year)),
-      forecasts: Object.fromEntries(forecasts.map(({ month, ...terms }) => [month, terms])),
+      forecasts: termsByMonth(year, forecasts),
       reference: reference && hasCompleteFinancialRegistration(reference) ? reference : null,
     };
   });

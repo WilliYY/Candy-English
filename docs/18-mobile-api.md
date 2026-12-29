@@ -1,5 +1,18 @@
 # 18 - API móvel
 
+## Secretaria e Financeiro — 29/12/2026
+
+O cadastro interno sem objetivo continua compatível com clientes que exigem
+texto. A leitura da Teacher devolve **Não informado** quando o objetivo está
+vazio. A lista usa **Cadastro de aluno** como subtítulo alternativo. Esses
+textos não são gravados na ficha.
+
+Em `/api/mobile/v1/admin/finance/editor`, o contrato de parâmetros continua
+igual. `FORECAST` salva o padrão a partir do mês informado. `CREATE` abre uma
+única pendência e mantém as condições como padrão. `UPDATE` altera o lançamento
+selecionado e define o padrão para os meses sem lançamento. A edição de aulas
+segue independente. Os detalhes mensais usam a mesma vigência do site.
+
 ## Catty
 
 O endpoint `/api/mobile/v1/catty/chat` compartilha a tutoria, as correções, o limite de contexto e a revisão local com o chat do site. O contrato de resposta permanece igual, inclusive `source: "fallback"` para a tutoria local. A conversa é separada por usuário, área e tarefa. Uma tela móvel sem tarefa não importa o histórico de uma tarefa específica da web. Ver `docs/catty-comportamento.md`.

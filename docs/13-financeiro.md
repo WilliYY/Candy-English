@@ -228,13 +228,14 @@ uma competência ativa posterior.
 Esses alunos aparecem nas mesmas fichas e linhas das mensalidades, por polo,
 dia de vencimento e nome. O mês exibido é o consultado. A indicação **Sem
 lançamento** distingue as referências dos pagamentos. O valor da mensalidade,
-o dia de vencimento e a forma de pagamento vêm de dezembro do ano anterior,
+o dia de vencimento e a forma de pagamento vêm da última previsão vigente
+até o mês consultado. Sem ajuste, valem os dados de dezembro do ano anterior,
 sem compras adicionais. Se os dados estiverem incompletos, aparecem como
 **A definir**. O contador **Todos** inclui essas fichas. O botão **Editar**
 abre os ajustes do mês. A baixa só aparece depois de lançar a mensalidade.
 
 O **Total previsto** do mês soma os lançamentos completos e as mensalidades
-estimadas com base em dezembro. A ficha **Sem lançamento** entra somente na
+estimadas com as condições vigentes. A ficha **Sem lançamento** entra somente na
 previsão. O cabeçalho de cada polo calcula a previsão das linhas visíveis após
 busca e filtros. Uma ficha sem valor definido fica fora da soma. Quando só há
 referências incompletas, a previsão mostra **A definir**. Ao lançar a mensalidade,
@@ -245,10 +246,11 @@ avisos da Catty continuam restritos aos lançamentos reais. A visualização nã
 cria mensalidades nem renova planos. A abertura continua individual e sujeita
 às validações da seção anterior.
 
-### Editar no controle mensal — 26/12/2026
+### Editar no controle mensal — 29/12/2026
 
-- Na ficha **Sem lançamento**, clique no nome ou em **Editar**. Altere valor, vencimento e forma de pagamento. **Salvar previsão** grava só o planejamento desse aluno e mês. A nova previsão substitui a referência de dezembro na lista e nos totais previstos, sem gerar débito, baixa, mensagem ou aula.
-- **Lançar mensalidade** pede confirmação e cria uma única pendência interna com os dados exibidos. Depois use **Pago hoje**, **Desfazer** ou os detalhes do recebimento na ficha normal. A tela de abertura avulsa usa a previsão mensal salva quando disponível e o cadastro recorrente nos demais casos.
-- **Salvar mensalidade** altera só o valor base, o vencimento e a forma da mensalidade selecionada. Preserva parcelas, compras, baixa, data paga, observações e os demais meses. O editor antigo de dados fixos continua separado.
+- Na ficha **Sem lançamento**, clique no nome ou em **Editar**. **Salvar previsão** define valor, vencimento e forma de pagamento desse mês em diante, até nova alteração. Uma mudança em março mantém janeiro e fevereiro. Se já houver outro ajuste para julho, ele continua valendo a partir de julho. A regra inclui previsões anteriores à atualização e não gera débito, baixa, mensagem ou aula.
+- **Lançar mensalidade** pede confirmação e cria uma única pendência interna com os dados exibidos. Se os dados forem alterados, também define o novo padrão. Depois use **Pago hoje**, **Desfazer** ou os detalhes do recebimento. A abertura avulsa usa a última previsão vigente ou, na falta dela, o cadastro recorrente.
+- **Salvar mensalidade** ajusta o valor base, o vencimento e a forma da mensalidade selecionada e define o padrão dos próximos meses sem lançamento. Preserva parcelas, compras, baixa, data paga, observações e os outros lançamentos. O editor de dados fixos continua separado e atualiza o padrão junto com o plano.
+- As condições atravessam a virada do ano para os cadastros elegíveis. A referência continua exigindo dezembro ativo. O saldo previsto, as linhas, os totais por polo e as fichas no site e no app seguem a mesma vigência. A versão do editor inclui a previsão herdada e impede a gravação de uma tela anterior a uma mudança de padrão.
 - O editor atende também fichas financeiras antigas sem login quando existe uma referência ativa de dezembro. Não reativa retiradas ou contas inativas. A abertura continua respeitando os limites das parcelas. A configuração de aulas depende do perfil vinculado e tem confirmação própria, conforme o documento 14.
 - Web e aplicativo usam `src/lib/finance-editor.ts`. O servidor verifica ADMIN ativo, escopo mensal e versão. As operações financeiras bloqueiam o aluno e as competências relevantes e registram o autor em FinancialLog na mesma transação. A tela desatualizada deve ser reaberta. Testes em `finance-editor.test.ts` e `finance-agenda-editor.test.ts`.

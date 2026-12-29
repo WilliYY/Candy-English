@@ -138,7 +138,6 @@ type CreateFormState = {
   birthDate: string;
   city: string;
   email: string;
-  englishGoal: string;
   estimatedLevel: string;
   fullName: string;
   guardianName: string;
@@ -147,7 +146,6 @@ type CreateFormState = {
   installmentsTotal: string;
   intendedTime: string;
   intendedWeekdayMask: number;
-  notes: string;
   paymentDay: string;
   paymentMethod: PaymentMethod | "";
   phone: string;
@@ -258,7 +256,6 @@ const defaultCreateState: CreateFormState = {
   birthDate: "",
   city: "",
   email: "",
-  englishGoal: "",
   estimatedLevel: "",
   fullName: "",
   guardianName: "",
@@ -267,7 +264,6 @@ const defaultCreateState: CreateFormState = {
   installmentsTotal: "",
   intendedTime: "",
   intendedWeekdayMask: 0,
-  notes: "",
   paymentDay: "",
   paymentMethod: "PIX",
   phone: "",
@@ -283,9 +279,6 @@ const preRegistrationInputClassName =
 
 const preRegistrationSelectClassName =
   "h-11 w-full min-w-0 max-w-full rounded-md border border-primary/15 bg-white px-3 py-2 text-sm font-semibold text-primary shadow-inner shadow-primary/[0.03] outline-none transition focus-visible:border-primary/35 focus-visible:ring-[3px] focus-visible:ring-primary/20";
-
-const preRegistrationTextareaClassName =
-  "w-full min-w-0 max-w-full border-primary/15 bg-white text-sm font-semibold text-primary shadow-inner shadow-primary/[0.03] placeholder:text-muted-foreground/65 focus-visible:border-primary/35 focus-visible:ring-primary/20";
 
 const preRegistrationHelpClassName =
   "text-xs font-medium leading-5 text-muted-foreground";
@@ -413,7 +406,6 @@ function createFormStateFromRequest(
     birthDate: request.birthDate?.slice(0, 10) ?? "",
     city: request.city ?? "",
     email: request.email ?? "",
-    englishGoal: request.englishGoal,
     estimatedLevel: request.estimatedLevel ?? "",
     fullName: request.fullName,
     guardianName: request.guardianName ?? "",
@@ -422,7 +414,6 @@ function createFormStateFromRequest(
     installmentsTotal: request.installmentsTotal?.toString() ?? "",
     intendedTime: request.intendedTime ?? "",
     intendedWeekdayMask: request.intendedWeekdayMask,
-    notes: request.notes ?? "",
     paymentDay: request.paymentDay?.toString() ?? "",
     paymentMethod,
     phone: request.phone,
@@ -1647,11 +1638,13 @@ function AcceptForm({
                             label="Horario"
                             value={scheduleTime}
                           />
-                          <ConversionInfoTile
-                            icon={MessageSquareText}
-                            label="Observacao"
-                            value={request.notes ?? "Sem observacao"}
-                          />
+                          {request.notes ? (
+                            <ConversionInfoTile
+                              icon={MessageSquareText}
+                              label="Observacao"
+                              value={request.notes}
+                            />
+                          ) : null}
                           {!hasCompleteAgendaData && !hasConverted ? (
                             <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50/80 p-3 text-xs leading-5 text-amber-900">
                               <Clock3
@@ -1941,7 +1934,6 @@ function CreatePreRegistrationForm({
     isEditing ||
     (form.fullName.trim().length >= 2 &&
       normalizeDigits(form.phone).length >= 8 &&
-      form.englishGoal.trim().length >= 5 &&
       isValidEmailForLogin(form.email) &&
       form.initialPassword.trim().length >= 8 &&
       form.initialPassword === form.initialPasswordConfirmation);
@@ -1997,14 +1989,12 @@ function CreatePreRegistrationForm({
       birthDate: form.birthDate,
       city: form.city,
       email: form.email,
-      englishGoal: form.englishGoal,
       estimatedLevel: form.estimatedLevel,
       fullName: form.fullName,
       guardianName: form.guardianName,
       installmentsTotal: form.installmentsTotal,
       intendedTime: form.intendedTime,
       intendedWeekdayMask: form.intendedWeekdayMask,
-      notes: form.notes,
       paymentDay: form.paymentDay,
       paymentMethod: form.paymentMethod || undefined,
       phone: form.phone,
@@ -2362,72 +2352,48 @@ function CreatePreRegistrationForm({
         </FormSectionCard>
 
         <FormSectionCard
-          description="Objetivo e nivel ajudam a teacher a receber o aluno com contexto desde o primeiro acesso."
-          eyebrow="Conversa"
+          description="Informe o nível estimado, se já souber."
+          eyebrow="Inglês"
           icon={Sparkles}
-          title="Objetivo e nivel"
+          title="Nível do aluno"
           tone="sky"
         >
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <div className="grid gap-3 lg:grid-cols-2">
             <label className={preRegistrationFieldClassName}>
-              <span>Objetivo com ingles</span>
-              <Textarea
-                value={form.englishGoal}
+              <span>Nível estimado</span>
+              <Input
+                value={form.estimatedLevel}
                 onChange={(event) =>
-                  setField("englishGoal", event.target.value)
+                  setField("estimatedLevel", event.target.value)
                 }
                 disabled={isPending}
-                aria-invalid={Boolean(errors.englishGoal)}
-                placeholder="Ex: conversacao, escola, viagem, trabalho..."
-                className={cn(
-                  preRegistrationTextareaClassName,
-                  "min-h-28 resize-y",
-                )}
+                aria-invalid={Boolean(errors.estimatedLevel)}
+                placeholder="Iniciante, básico..."
+                className={preRegistrationInputClassName}
               />
-              {errors.englishGoal ? (
+              {errors.estimatedLevel ? (
                 <span className={preRegistrationErrorClassName}>
-                  {errors.englishGoal}
+                  {errors.estimatedLevel}
                 </span>
               ) : null}
             </label>
 
-            <div className="grid content-start gap-3">
-              <label className={preRegistrationFieldClassName}>
-                <span>Nivel estimado</span>
-                <Input
-                  value={form.estimatedLevel}
-                  onChange={(event) =>
-                    setField("estimatedLevel", event.target.value)
-                  }
-                  disabled={isPending}
-                  aria-invalid={Boolean(errors.estimatedLevel)}
-                  placeholder="Iniciante, basico..."
-                  className={preRegistrationInputClassName}
-                />
-                {errors.estimatedLevel ? (
-                  <span className={preRegistrationErrorClassName}>
-                    {errors.estimatedLevel}
-                  </span>
-                ) : null}
-              </label>
-
-              <div className="flex min-w-0 items-start gap-3 rounded-xl border border-primary/15 bg-primary/8 p-3 text-primary shadow-sm shadow-primary/5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <UserRound aria-hidden="true" className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[0.68rem] font-black uppercase tracking-[0.14em] text-primary/60">
-                    {isEditing ? "Status atual" : "Resultado do cadastro"}
-                  </p>
-                  <p className="mt-1 text-sm font-black">
-                    {isEditing ? "Novo" : "AVA liberado"}
-                  </p>
-                  <p className="mt-1 text-xs font-medium leading-5 text-muted-foreground">
-                    {isEditing
-                      ? "A situacao pode ser atualizada depois, dentro do cadastro."
-                      : "O aluno ja sera criado como STUDENT e aparecera nas areas vinculadas."}
-                  </p>
-                </div>
+            <div className="flex min-w-0 items-start gap-3 rounded-xl border border-primary/15 bg-primary/8 p-3 text-primary shadow-sm shadow-primary/5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <UserRound aria-hidden="true" className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[0.68rem] font-black uppercase tracking-[0.14em] text-primary/60">
+                  {isEditing ? "Status atual" : "Resultado do cadastro"}
+                </p>
+                <p className="mt-1 text-sm font-black">
+                  {isEditing ? "Novo" : "AVA liberado"}
+                </p>
+                <p className="mt-1 text-xs font-medium leading-5 text-muted-foreground">
+                  {isEditing
+                    ? "A situacao pode ser atualizada depois, dentro do cadastro."
+                    : "O aluno ja sera criado como STUDENT e aparecera nas areas vinculadas."}
+                </p>
               </div>
             </div>
           </div>
@@ -2595,34 +2561,6 @@ function CreatePreRegistrationForm({
           </FormSectionCard>
         </div>
 
-        <FormSectionCard
-          description="Notas internas acompanham o cadastro sem aparecer para o aluno."
-          eyebrow="Registro interno"
-          icon={MessageSquareText}
-          title="Observacoes internas"
-          tone="rose"
-        >
-          <label className={preRegistrationFieldClassName}>
-            <span>Observacoes</span>
-            <Textarea
-              value={form.notes}
-              onChange={(event) => setField("notes", event.target.value)}
-              disabled={isPending}
-              aria-invalid={Boolean(errors.notes)}
-              placeholder="Detalhes da conversa, preferencias e combinados internos."
-              className={cn(
-                preRegistrationTextareaClassName,
-                "min-h-24 resize-y",
-              )}
-            />
-            {errors.notes ? (
-              <span className={preRegistrationErrorClassName}>
-                {errors.notes}
-              </span>
-            ) : null}
-          </label>
-        </FormSectionCard>
-
         <div className="flex flex-col gap-3 rounded-xl border border-primary/10 bg-white/92 p-4 shadow-sm shadow-primary/5 sm:flex-row sm:items-center sm:justify-between">
           {message ? (
             <p
@@ -2641,7 +2579,7 @@ function CreatePreRegistrationForm({
                 ? "Duplicidade por telefone normalizado e email e bloqueada no servidor."
                 : canSubmit
                   ? "Aluno, AVA, financeiro e agenda sao criados juntos. Se algo falhar, nada fica pela metade."
-                  : "Preencha nome, telefone, objetivo, login e confirme uma senha com pelo menos 8 caracteres."}
+                  : "Informe nome, telefone e login. Confirme uma senha com pelo menos 8 caracteres."}
             </p>
           )}
           <Button
@@ -3027,9 +2965,11 @@ export function StudentPreRegistrationReviewPanel({
                         <h3 className="mt-3 text-xl font-black text-primary">
                           {request.fullName}
                         </h3>
-                        <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
-                          {request.englishGoal}
-                        </p>
+                        {request.englishGoal ? (
+                          <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+                            {request.englishGoal}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
 
@@ -3062,12 +3002,14 @@ export function StudentPreRegistrationReviewPanel({
                         Dados do interessado
                       </div>
                       <dl className="grid gap-3 md:grid-cols-2">
-                        <DetailItem
-                          icon={Sparkles}
-                          label="Objetivo com ingles"
-                          value={request.englishGoal}
-                          wide
-                        />
+                        {request.englishGoal ? (
+                          <DetailItem
+                            icon={Sparkles}
+                            label="Objetivo com ingles"
+                            value={request.englishGoal}
+                            wide
+                          />
+                        ) : null}
                         <DetailItem
                           icon={MapPin}
                           label="Cidade"
@@ -3093,12 +3035,14 @@ export function StudentPreRegistrationReviewPanel({
                           label="Telefone responsavel"
                           value={request.guardianPhone}
                         />
-                        <DetailItem
-                          icon={MessageSquareText}
-                          label="Observacoes"
-                          value={request.notes}
-                          wide
-                        />
+                        {request.notes ? (
+                          <DetailItem
+                            icon={MessageSquareText}
+                            label="Observacoes"
+                            value={request.notes}
+                            wide
+                          />
+                        ) : null}
                       </dl>
                     </section>
 

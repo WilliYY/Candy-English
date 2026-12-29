@@ -34,6 +34,18 @@ test("explicit January opening preserves paid December and is idempotent under c
   assert.equal(state.prior.isPaid, true);
   assert.equal(state.logs(), 1);
 });
+test("a abertura avulsa usa as condições herdadas sem copiar o mês de origem para o lançamento", async () => {
+  const state = fixture();
+  Object.assign(state.student, { forecasts: [{
+    studentId: "student", year: 2027, month: 1, paymentDay: 17, amountCents: 37500, paymentMethod: "CASH",
+  }] });
+  await openFinancialPeriod("admin", { ...input, month: 3 }, state);
+  assert.equal(state.created()?.month, 3);
+  assert.equal(state.created()?.snapshotAmountCents, 37500);
+  assert.equal(state.created()?.snapshotPaymentDay, 17);
+  assert.equal(state.created()?.snapshotPaymentMethod, "CASH");
+  assert.equal(state.created()?.isPaid, false);
+});
 test("January is also opened when December is pending without changing December", async () => {
   const state = fixture();
   state.prior.isPaid = false;

@@ -103,7 +103,8 @@ function normalize(row: DetailRow): NonNullable<Result["data"]> {
     canConvert: isOpenPreRegistrationStatus(row.status) && !converted,
     converted,
     email: row.email,
-    englishGoal: row.englishGoal,
+    // Versões instaladas exigem um texto não vazio no detalhe do pré-cadastro.
+    englishGoal: row.englishGoal || "Não informado",
     estimatedLevel: row.estimatedLevel,
     finance: { complete: finance.isComplete },
     fullName: row.fullName,

@@ -118,15 +118,18 @@ function TermsForm({ editor, period, pending, save }: FormProps) {
   });
   const submit = (action: "FORECAST" | "CREATE" | "UPDATE") => form.handleSubmit(async ({ amount, ...fields }) => {
     const reais = (amount / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    if (action === "CREATE" && !window.confirm(`Lançar ${reais} com vencimento no dia ${fields.paymentDay} em ${period}? A mensalidade ficará pendente. Nenhuma cobrança será enviada.`)) return;
+    if (action === "CREATE" && !window.confirm(`Lançar ${reais} com vencimento no dia ${fields.paymentDay} em ${period}? Só essa mensalidade ficará pendente. Os próximos meses usarão esses dados como padrão, sem enviar cobranças.`)) return;
     await save({ action, version: editor.version, amountCents: amount, ...fields });
   });
   const errors = form.formState.errors;
   return (
     <form className="grid gap-4" onSubmit={submit(forecast ? "FORECAST" : "UPDATE")} noValidate>
-      <p className="text-sm leading-5 text-slate-600">
-        {forecast ? "Salvar a previsão atualiza só este mês. Para gerar uma pendência, use Lançar mensalidade." : "Ajuste só este mês. Recebimentos e compras vinculadas serão mantidos."}
-      </p>
+      <div className="rounded-xl bg-violet-50 px-3 py-2.5 text-sm leading-5 text-slate-700">
+        <p className="font-semibold text-violet-900">Vale para este mês e os próximos</p>
+        <p className="mt-1">Valor, vencimento e forma de pagamento ficam como padrão até a próxima alteração.
+          {forecast ? " Salvar a previsão não gera cobrança." : " Os demais lançamentos e as baixas serão mantidos."}
+        </p>
+      </div>
       <div className="grid grid-cols-[1.4fr_1fr] gap-3">
         <label className="grid gap-1.5 text-sm font-semibold">Valor (R$)
           <Input inputMode="decimal" placeholder="0,00" disabled={pending} aria-invalid={!!errors.amount} {...form.register("amount")} />

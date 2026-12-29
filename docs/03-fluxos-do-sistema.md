@@ -1,5 +1,17 @@
 # 03 - Fluxos do Sistema
 
+## Secretaria e mensalidade — 29/12/2026
+
+O cadastro interno de aluno e a edição de pré-cadastro por Admin ou Teacher
+dispensam **Objetivo com o inglês** e **Observações internas**. Os valores
+antigos continuam na ficha para consulta. Salvar os demais dados não os apaga.
+O formulário público legado mantém seu contrato separado.
+
+No Controle mensal por polo, **Salvar previsão** fixa valor, vencimento e
+forma de pagamento desde o mês escolhido até nova alteração. Os meses já
+lançados continuam com seus próprios dados. Para abrir uma pendência, use
+**Lançar mensalidade**. Consulte [Financeiro](13-financeiro.md).
+
 Atualizacao 10/09/2026: no Financeiro Teacher, `Marcar como pago` e `Cancelar pagamento` confirmam/desfazem recebimentos de mensalidades e doces, sem valores de terceiros. A confirmacao identifica comprador/competencia, grava autor/horario e aviso interno Admin. Cancelar nao estorna venda nem altera estoque. Esta excecao de escrita substitui descricoes anteriores de consulta somente leitura; regras em `13-financeiro.md`.
 
 ## O que esta parte do sistema faz

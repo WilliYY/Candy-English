@@ -1,5 +1,13 @@
 # 07 - Historico de Decisoes
 
+### 2026-12-29 - Condições recorrentes no controle mensal
+
+O início de vigência usa a chave existente de `FinancialForecast`. Para cada
+mês sem lançamento, vale a última alteração do aluno até aquela competência.
+Assim as previsões já salvas continuam válidas, as edições futuras não
+reescrevem o passado e o sistema não precisa criar 12 cobranças. A troca de
+ano mantém as regras de elegibilidade e a verificação das parcelas.
+
 ### 2026-12-28 - Motor local e OpenAI para a Catty
 
 O chat do AVA deixa de chamar o Gemini. A origem anterior permanece legível e o OCR de Listening da equipe continua independente. Para reduzir a exposição de dados de crianças, estudantes com idade inferior a 13 anos ou desconhecida usam a tutoria local. A data de nascimento já cadastrada é verificada no servidor. O modelo não recebe essa data.

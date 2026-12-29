@@ -1139,7 +1139,7 @@ function FinanceStudentSheetRow({
           {details ? formatCurrency(details.amountCents) : "A definir"}
         </strong>
         <span className="mt-0.5 block text-xs text-muted-foreground">
-          {isReference ? row.adjusted ? "Previsão ajustada" : `Ref. dez/${year - 1}` : getInstallmentLabel(row.payment)}
+          {isReference ? row.adjusted ? "Previsão vigente" : `Ref. dez/${year - 1}` : getInstallmentLabel(row.payment)}
         </span>
       </span>
 
@@ -2150,8 +2150,8 @@ export function AdminFinancePanel({
   const forecastDetail = [
     monthSummary.total > 0 && `${formatCurrency(monthSummary.total)} lançados`,
     estimatedCount > 0 && (monthSummary.total > 0
-      ? `${formatCurrency(forecast.estimatedCents)} estimados com base em dez/${year - 1}`
-      : `Estimativa de ${estimatedCount} ${estimatedCount === 1 ? "aluno" : "alunos"} com base em dez/${year - 1}`),
+      ? `${formatCurrency(forecast.estimatedCents)} previstos sem lançamento`
+      : `Previsão de ${estimatedCount} ${estimatedCount === 1 ? "aluno" : "alunos"} sem lançamento`),
     forecast.unpricedCount > 0 && `${forecast.unpricedCount} sem valor definido`,
     monthSummary.incompleteCount > 0 && `${monthSummary.incompleteCount} a completar`,
   ].filter(Boolean).join(" · ");

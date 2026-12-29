@@ -242,11 +242,6 @@ export const secretariaPreRegistrationSchema = z.object({
   birthDate: optionalBirthDateSchema,
   city: optionalText(120, "Cidade pode ter no maximo 120 caracteres."),
   email: optionalEmail(),
-  englishGoal: z
-    .string()
-    .trim()
-    .min(5, "Conte um pouquinho do objetivo com o ingles.")
-    .max(1000, "O objetivo pode ter no maximo 1000 caracteres."),
   estimatedLevel: optionalText(
     80,
     "Nivel estimado pode ter no maximo 80 caracteres.",
@@ -276,10 +271,6 @@ export const secretariaPreRegistrationSchema = z.object({
     .min(0, "Dias pretendidos invalidos.")
     .max(127, "Dias pretendidos invalidos.")
     .default(0),
-  notes: optionalText(
-    1000,
-    "As observacoes podem ter no maximo 1000 caracteres.",
-  ),
   paymentDay: optionalInteger({
     max: 31,
     maxMessage: "O dia de pagamento deve ser no maximo 31.",

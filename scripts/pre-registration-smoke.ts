@@ -12,6 +12,7 @@ import {
 import {
   preRegistrationAcceptSchema,
   secretariaPreRegistrationUpdateSchema,
+  secretariaStudentRegistrationSchema,
 } from "../src/lib/validations/pre-registration";
 
 for (const status of OPEN_PRE_REGISTRATION_STATUSES) {
@@ -25,26 +26,45 @@ for (const status of OPEN_PRE_REGISTRATION_STATUSES) {
 assert.equal(isOpenPreRegistrationStatus("APPROVED"), false);
 assert.equal(isOpenPreRegistrationStatus("REJECTED"), false);
 
-const validUpdate = secretariaPreRegistrationUpdateSchema.safeParse({
+const registration = {
   assignedTeacherProfileId: "",
   birthDate: "",
   city: "Ivate",
   email: "aluno@example.com",
-  englishGoal: "Conversacao para o trabalho",
   estimatedLevel: "Iniciante",
   fullName: "Aluno Teste",
   guardianName: "",
   installmentsTotal: "2",
   intendedTime: "14:00",
   intendedWeekdayMask: 4,
-  notes: "Contato realizado pela Secretaria.",
   paymentDay: "5",
   paymentMethod: "PIX",
   phone: "(44) 99999-9999",
-  requestId: "pre-registration-test",
   tuitionAmount: "300,00",
   unit: "IVATE",
+};
+
+const created = secretariaStudentRegistrationSchema.parse({
+  ...registration,
+  initialPassword: "alunocandy",
+  initialPasswordConfirmation: "alunocandy",
 });
+assert.equal("englishGoal" in created, false);
+assert.equal("notes" in created, false);
+
+const validUpdate = secretariaPreRegistrationUpdateSchema.safeParse({
+  ...registration,
+  requestId: "pre-registration-test",
+});
+
+// Abas antigas podem enviar os campos removidos. Nunca sobrescrever o histórico.
+const staleUpdate = secretariaPreRegistrationUpdateSchema.parse({
+  ...registration,
+  requestId: "pre-registration-test",
+  englishGoal: "",
+  notes: "",
+});
+assert.deepEqual(staleUpdate, validUpdate.data);
 
 assert.equal(validUpdate.success, true);
 assert.equal(

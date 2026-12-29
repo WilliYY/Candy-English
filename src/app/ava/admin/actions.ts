@@ -12,6 +12,7 @@ import {
 import { setMaintenanceMode } from "@/lib/app-settings";
 import { upsertCattyUserMemory } from "@/lib/catty-user-memory";
 import { hasCompleteFinancialRegistration } from "@/lib/financial-completeness";
+import { saveTuitionTerms } from "@/lib/financial-terms";
 import { acquireTransactionAdvisoryLock } from "@/lib/postgres-advisory-lock";
 import { getPrisma } from "@/lib/prisma";
 import type { Role } from "@/lib/roles";
@@ -1536,6 +1537,10 @@ export async function updateFinancialStudent(
         year: parsed.data.year,
       });
     }
+    // Uma alteração dos dados fixos também substitui um padrão anterior da planilha.
+    await saveTuitionTerms(tx, {
+      studentId: student.id, year: parsed.data.year, month: parsed.data.month,
+    }, updatedStudent);
     const financeMonths = getFinanceMonthsForPlan(
       parsed.data.month,
       updatedStudent.installmentsTotal ?? undefined,

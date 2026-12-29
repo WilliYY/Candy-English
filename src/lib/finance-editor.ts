@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { getFinanceAgenda, saveFinanceAgenda } from "@/lib/finance-agenda-editor";
 import { hasCompleteFinancialRegistration } from "@/lib/financial-completeness";
+import { currentTermsQuery, saveTuitionTerms } from "@/lib/financial-terms";
 import { createLockedFinancialPayment, FinancialPeriodError } from "@/lib/financial-period-operations";
 import { financeEditorKey, financeEditorWrite, type FinanceEditorKey } from "@/lib/validations/finance-editor";
 
@@ -23,7 +24,7 @@ async function readMonth(tx: Prisma.TransactionClient, actorId: string, key: Fin
     where: { id: studentId },
     include: {
       studentProfile: { select: { user: { select: { isActive: true, role: true } } } },
-      forecasts: { where: { year, month } },
+      forecasts: currentTermsQuery(year, month),
       payments: {
         where: { OR: [{ year, month: { lte: month } }, { year: year - 1, month: 12 }] },
         select: {
@@ -52,7 +53,8 @@ async function readMonth(tx: Prisma.TransactionClient, actorId: string, key: Fin
   };
   const complete = hasCompleteFinancialRegistration(terms);
   const version = createHash("sha256").update(JSON.stringify([
-    student.id, year, month, student.updatedAt, latest.id, latest.updatedAt, december?.updatedAt, forecast?.updatedAt,
+    student.id, year, month, student.updatedAt, latest.id, latest.updatedAt, december?.updatedAt,
+    forecast?.year, forecast?.month, forecast?.updatedAt, forecast?.amountCents, forecast?.paymentDay, forecast?.paymentMethod,
   ])).digest("hex");
   const editor = {
     version, kind: payment ? "PAYMENT" as const : "FORECAST" as const,
@@ -89,7 +91,12 @@ export async function saveFinanceEditor(actorId: string, input: unknown, options
     }
     if (action === "CREATE") {
       await createLockedFinancialPayment(tx, actor, { ...student, ...terms }, year, month);
-      return { message: "Mensalidade lançada como pendente. Registre o recebimento quando o aluno pagar." };
+      // Lançar sem mudar uma previsão herdada não interrompe a vigência anterior.
+      if (!student.forecasts[0] || editor.amountCents !== terms.amountCents ||
+          editor.paymentDay !== terms.paymentDay || editor.paymentMethod !== terms.paymentMethod) {
+        await saveTuitionTerms(tx, key, terms);
+      }
+      return { message: "Mensalidade pendente. Os próximos meses sem lançamento usarão estes dados." };
     }
     if (payment) {
       const write = await tx.financialPayment.updateMany({
@@ -100,17 +107,14 @@ export async function saveFinanceEditor(actorId: string, input: unknown, options
         },
       });
       if (write.count !== 1) throw new FinancialPeriodError(changed);
-    } else {
-      await tx.financialForecast.upsert({
-        where: { studentId_year_month: key }, create: { ...key, ...terms }, update: terms,
-      });
     }
+    await saveTuitionTerms(tx, key, terms);
     const label = payment ? "Mensalidade" : "Previsão";
     await tx.financialLog.create({ data: {
       action: payment ? "MONTH_TERMS_UPDATED" : "FORECAST_UPDATED",
       createdByUserId: actor.id, studentId, paymentId: payment?.id ?? null,
-      description: `${label} de ${month}/${year} de ${student.name}. Valor em centavos ${editor.amountCents ?? "—"} → ${terms.amountCents}, dia ${editor.paymentDay ?? "—"} → ${terms.paymentDay}, forma ${editor.paymentMethod ?? "—"} → ${terms.paymentMethod}.`,
+      description: `${label} e padrão a partir de ${month}/${year} de ${student.name}. Valor em centavos ${editor.amountCents ?? "—"} → ${terms.amountCents}, dia ${editor.paymentDay ?? "—"} → ${terms.paymentDay}, forma ${editor.paymentMethod ?? "—"} → ${terms.paymentMethod}.`,
     } });
-    return { message: payment ? "Mensalidade atualizada somente neste mês." : "Previsão salva para este mês, sem gerar cobrança." };
+    return { message: payment ? "Mensalidade e padrão dos próximos meses atualizados." : "Previsão salva para este mês e os próximos, sem gerar cobrança." };
   });
 }

@@ -443,7 +443,7 @@ async function getTeacherModule(user: MobileAuthUser, slug: string) {
       id: registration.id,
       occurredAt: registration.createdAt.toISOString(),
       status: registration.status,
-      subtitle: registration.englishGoal,
+      subtitle: registration.englishGoal || "Cadastro de aluno",
       title: registration.fullName,
     })),
   );
@@ -505,7 +505,7 @@ async function getAdminModule(slug: string) {
         id: registration.id,
         occurredAt: registration.createdAt.toISOString(),
         status: registration.status,
-        subtitle: registration.englishGoal,
+        subtitle: registration.englishGoal || "Cadastro de aluno",
         title: registration.fullName,
       })),
     );

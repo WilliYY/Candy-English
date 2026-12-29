@@ -1,5 +1,6 @@
 import type { FinancialStudent, Prisma } from "@/generated/prisma/client";
 import { hasCompleteFinancialRegistration } from "@/lib/financial-completeness";
+import { currentTermsQuery, tuitionTerms } from "@/lib/financial-terms";
 import { getPrisma } from "@/lib/prisma";
 import { financialPeriodCandidatesSchema, openFinancialPeriodSchema } from "@/lib/validations/financial-period";
 
@@ -22,7 +23,7 @@ export async function openFinancialPeriod(
       where: { id: studentId },
       include: {
         studentProfile: { select: { user: { select: { isActive: true, role: true } } } },
-        forecasts: { where: { year, month }, select: { amountCents: true, paymentDay: true, paymentMethod: true } },
+        forecasts: currentTermsQuery(year, month),
       },
     });
     if (!student || !student.studentProfile?.user.isActive || student.studentProfile.user.role !== "STUDENT") {
@@ -33,7 +34,8 @@ export async function openFinancialPeriod(
       if (!existing.isActive) throw new FinancialPeriodError("A mensalidade foi retirada. A abertura nao reativa registros encerrados.");
       return { created: false, paymentId: existing.id };
     }
-    return createLockedFinancialPayment(tx, actor, { ...student, ...student.forecasts?.[0] }, year, month);
+    const forecast = student.forecasts?.[0];
+    return createLockedFinancialPayment(tx, actor, forecast ? { ...student, ...tuitionTerms(forecast) } : student, year, month);
   });
 }
 
@@ -93,6 +95,7 @@ export async function listFinancialPeriodCandidates(actorId: string, input: unkn
     orderBy: { id: "asc" }, take: limit + 1,
     select: {
       id: true, name: true, unit: true, amountCents: true, paymentDay: true, paymentMethod: true, installmentsTotal: true,
+      forecasts: currentTermsQuery(year, month),
       payments: {
         where: { OR: [{ year: { lt: year } }, { year, month: { lt: month } }] },
         orderBy: [{ year: "desc" }, { month: "desc" }], take: 1,
@@ -103,7 +106,7 @@ export async function listFinancialPeriodCandidates(actorId: string, input: unkn
   const page = rows.slice(0, limit);
   return {
     students: page.filter((student) => {
-      if (!hasCompleteFinancialRegistration(student)) return false;
+      if (!hasCompleteFinancialRegistration(student.forecasts?.[0] ?? student)) return false;
       const previous = student.payments[0];
       if (previous && !previous.isActive) return false;
       if (student.installmentsTotal !== null) {
